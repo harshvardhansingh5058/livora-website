@@ -56,7 +56,7 @@ export function WishlistProvider({ children }) {
 
       if (!token) {
         showToast('Please login to save products to your wishlist', 'info');
-        router.push('/login');
+        router.push('/login-register');
         return null;
       }
 

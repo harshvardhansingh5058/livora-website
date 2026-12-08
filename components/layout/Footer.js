@@ -193,8 +193,8 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm text-white/80">
               <li>
-                <Link href="/profile" className="hover:text-cream transition-colors">
-                  My Profile
+                <Link href="/my-dashboard" className="hover:text-cream transition-colors">
+                  My Dashboard
                 </Link>
               </li>
               <li>
@@ -203,12 +203,15 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="hover:text-cream transition-colors">
+                <Link href="/login-register" className="hover:text-cream transition-colors">
                   Login
                 </Link>
               </li>
               <li>
-                <Link href="/register" className="hover:text-cream transition-colors">
+                <Link
+                  href="/login-register?tab=register"
+                  className="hover:text-cream transition-colors"
+                >
                   Create Account
                 </Link>
               </li>

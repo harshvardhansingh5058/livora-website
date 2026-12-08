@@ -30,7 +30,13 @@ export function AuthProvider({ children }) {
         return data._data;
       }
       return null;
-    } catch {
+    } catch (error) {
+      if (error?.response?.status === 401 && typeof window !== 'undefined') {
+        localStorage.removeItem('site_token');
+        setToken(null);
+        setUser(null);
+        setBaseUrl('');
+      }
       return null;
     } finally {
       setLoading(false);
@@ -79,6 +85,17 @@ export function AuthProvider({ children }) {
     setBaseUrl('');
   }, []);
 
+  const updateProfile = useCallback(async (payload) => {
+    const { data } = await api.put('/auth/profile', payload);
+    if (data?._status && data?._data) {
+      setUser(data._data);
+      if (data._baseUrl !== undefined) {
+        setBaseUrl(data._baseUrl || '');
+      }
+    }
+    return data;
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -91,6 +108,7 @@ export function AuthProvider({ children }) {
         register,
         logout,
         refreshProfile,
+        updateProfile,
         setUser,
       }}
     >

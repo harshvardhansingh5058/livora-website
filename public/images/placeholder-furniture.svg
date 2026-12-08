@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#F3E3C8"/>
+  <rect x="24" y="24" width="752" height="552" rx="12" stroke="#D3D3BE" stroke-width="2" fill="#FAF6EE"/>
+  <g transform="translate(320, 210)" stroke="#0A2947" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.55">
+    <path d="M20 75V45C20 33.954 28.954 25 40 25H120C131.046 25 140 33.954 140 45V75"/>
+    <path d="M10 85C10 79.477 14.477 75 20 75H30C35.523 75 40 79.477 40 85V110H120V85C120 79.477 124.477 75 130 75H140C145.523 75 150 79.477 150 85V125C150 130.523 145.523 135 140 135H20C14.477 135 10 130.523 10 125V85Z"/>
+    <path d="M28 135V155"/>
+    <path d="M132 135V155"/>
+  </g>
+  <text x="400" y="405" text-anchor="middle" font-family="Georgia, serif" font-size="24" fill="#0A2947" opacity="0.65">Livora Furniture</text>
+</svg>

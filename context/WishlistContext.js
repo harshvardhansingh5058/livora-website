@@ -16,27 +16,44 @@ export function WishlistProvider({ children }) {
   const [items, setItems] = useState([]);
   const [baseUrl, setBaseUrl] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [togglingIds, setTogglingIds] = useState([]);
 
-  const fetchWishlist = useCallback(async () => {
-    if (!token) {
-      setItems([]);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const { data } = await api.get('/wishlist');
-      if (data?._status) {
-        setItems(Array.isArray(data._data) ? data._data : []);
-        setBaseUrl(data._baseUrl || '');
+  const fetchWishlist = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!token) {
+        setItems([]);
+        setBaseUrl('');
+        setError('');
+        setLoading(false);
+        return;
       }
-    } catch {
-      // Errors (including 401) are handled by api interceptor
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
+
+      if (!silent) {
+        setLoading(true);
+      }
+      setError('');
+
+      try {
+        const { data } = await api.get('/wishlist');
+        if (data?._status) {
+          setItems(Array.isArray(data._data) ? data._data : []);
+          setBaseUrl(data._baseUrl || '');
+        } else {
+          setError(data?._message || 'Unable to fetch wishlist.');
+        }
+      } catch (err) {
+        if (err?.response?.status !== 401) {
+          setError(getApiErrorMessage(err, 'Unable to fetch wishlist.'));
+        }
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [token]
+  );
 
   useEffect(() => {
     fetchWishlist();
@@ -49,18 +66,53 @@ export function WishlistProvider({ children }) {
 
   const toggleWishlist = useCallback(
     async (productOrId) => {
-      const productId =
-        typeof productOrId === 'string' ? productOrId : productOrId?._id;
+      const isObj = typeof productOrId === 'object' && productOrId !== null;
+      const productId = isObj ? productOrId._id : productOrId;
 
       if (!productId) return null;
 
       if (!token) {
         showToast('Please login to save products to your wishlist', 'info');
-        router.push('/login-register');
+        const currentPath =
+          typeof window !== 'undefined'
+            ? `${window.location.pathname}${window.location.search}`
+            : '';
+        if (currentPath && !currentPath.startsWith('/login')) {
+          router.push(`/login-register?redirect=${encodeURIComponent(currentPath)}`);
+        } else {
+          router.push('/login-register');
+        }
         return null;
       }
 
-      setTogglingIds((prev) => [...prev, String(productId)]);
+      const idStr = String(productId);
+      const previousItems = items;
+      const wasInWishlist = previousItems.some((item) => String(item._id) === idStr);
+
+      // Optimistic update
+      if (wasInWishlist) {
+        setItems((prev) => prev.filter((item) => String(item._id) !== idStr));
+      } else {
+        const optimisticItem = isObj
+          ? {
+              _id: productOrId._id,
+              name: productOrId.name || '',
+              slug: productOrId.slug || '',
+              image: productOrId.image || '',
+              actual_price: productOrId.actual_price || 0,
+              sale_price: productOrId.sale_price || 0,
+              discount_percent: productOrId.discount_percent || 0,
+              in_stock:
+                productOrId.in_stock !== undefined
+                  ? productOrId.in_stock
+                  : Number(productOrId.stock ?? 1) > 0,
+            }
+          : { _id: productId };
+        setItems((prev) => [optimisticItem, ...prev]);
+      }
+
+      setTogglingIds((prev) => [...prev, idStr]);
+
       try {
         const { data } = await api.post('/wishlist/toggle', {
           product_id: productId,
@@ -72,17 +124,26 @@ export function WishlistProvider({ children }) {
             added ? 'Added to your wishlist' : 'Removed from your wishlist',
             'success'
           );
-          await fetchWishlist();
+          if (added) {
+            fetchWishlist({ silent: true });
+          }
           return added;
         }
-      } catch (error) {
-        showToast(getApiErrorMessage(error, 'Could not update wishlist'), 'error');
+
+        // Non-success _status: rollback
+        setItems(previousItems);
+        showToast(data?._message || 'Could not update wishlist', 'error');
+        return null;
+      } catch (err) {
+        // Rollback optimistic update on failure
+        setItems(previousItems);
+        showToast(getApiErrorMessage(err, 'Could not update wishlist'), 'error');
+        return null;
       } finally {
-        setTogglingIds((prev) => prev.filter((id) => id !== String(productId)));
+        setTogglingIds((prev) => prev.filter((id) => id !== idStr));
       }
-      return null;
     },
-    [token, router, showToast, fetchWishlist]
+    [token, items, router, showToast, fetchWishlist]
   );
 
   return (
@@ -91,11 +152,12 @@ export function WishlistProvider({ children }) {
         items,
         baseUrl,
         loading,
+        error,
         count: items.length,
         togglingIds,
         isInWishlist,
         toggleWishlist,
-        refreshWishlist: fetchWishlist,
+        refreshWishlist: () => fetchWishlist(),
       }}
     >
       {children}

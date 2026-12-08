@@ -32,6 +32,9 @@ export async function generateMetadata({ searchParams }) {
   return {
     title,
     description: `Browse ${title.toLowerCase()} in Livora's handcrafted furniture catalogue.`,
+    alternates: {
+      canonical: '/products',
+    },
   };
 }
 

@@ -1,27 +1,21 @@
 import Link from 'next/link';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBoxOpen } from '@fortawesome/free-solid-svg-icons';
 
 export default function EmptyState({
-  icon = faBoxOpen,
   title = 'Nothing here yet',
-  description = 'We could not find any matching items right now.',
+  description = 'No matching items were found.',
   actionLabel,
   actionHref,
   onAction,
 }) {
   return (
-    <div className="rounded-xl border border-sage bg-white/85 px-6 py-14 text-center max-w-lg mx-auto">
-      <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-cream text-brown">
-        <FontAwesomeIcon icon={icon} className="h-6 w-6" />
-      </div>
-      <h3 className="text-xl font-semibold text-navy">{title}</h3>
-      <p className="mt-2 text-sm text-navy/75 leading-relaxed">{description}</p>
+    <div className="rounded-[2px] border border-border bg-surface px-6 py-10 text-left max-w-lg">
+      <h3 className="font-serif text-[16px] font-bold text-navy">{title}</h3>
+      <p className="mt-2 text-[14px] text-body leading-[1.5]">{description}</p>
 
       {actionLabel && actionHref && (
         <Link
           href={actionHref}
-          className="mt-6 inline-flex items-center justify-center rounded-md bg-navy px-5 py-2.5 text-sm font-medium text-white hover:bg-brown transition-colors"
+          className="mt-5 inline-flex items-center justify-center rounded-[2px] bg-navy px-[28px] py-[12px] text-[12px] font-medium uppercase tracking-[0.5px] text-white hover:bg-navy-hover transition-colors duration-150"
         >
           {actionLabel}
         </Link>
@@ -31,7 +25,7 @@ export default function EmptyState({
         <button
           type="button"
           onClick={onAction}
-          className="mt-6 inline-flex items-center justify-center rounded-md bg-navy px-5 py-2.5 text-sm font-medium text-white hover:bg-brown transition-colors cursor-pointer"
+          className="mt-5 inline-flex items-center justify-center rounded-[2px] bg-navy px-[28px] py-[12px] text-[12px] font-medium uppercase tracking-[0.5px] text-white hover:bg-navy-hover transition-colors duration-150 cursor-pointer"
         >
           {actionLabel}
         </button>

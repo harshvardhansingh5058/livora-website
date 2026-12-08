@@ -1,20 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faArrowRight,
-  faHeart,
-  faTrash,
-  faXmark,
-} from '@fortawesome/free-solid-svg-icons';
+import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
 import { formatPrice, getProductPricing } from '@/lib/format';
+import { useFocusTrap } from '@/lib/useFocusTrap';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Container from '@/components/ui/Container';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import { ProductGridSkeleton, Skeleton } from '@/components/ui/Skeleton';
@@ -22,8 +19,7 @@ import { ProductGridSkeleton, Skeleton } from '@/components/ui/Skeleton';
 function WishlistCard({ item, baseUrl, onRequestRemove }) {
   const [imgError, setImgError] = useState(false);
 
-  const { displayPrice, originalPrice, discountPercent, hasDiscount } =
-    getProductPricing(item);
+  const { displayPrice, originalPrice } = getProductPricing(item);
   const isOutOfStock = item.in_stock === false;
   const href = item.slug ? `/product-details/${item.slug}` : '/products';
   const resolvedImage = imgError
@@ -31,72 +27,61 @@ function WishlistCard({ item, baseUrl, onRequestRemove }) {
     : imageUrl(baseUrl, item.image);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-sage bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-brown/60 hover:shadow-md">
-      {/* Image */}
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-cream-soft">
+    <article className="group flex flex-col overflow-hidden rounded-[2px] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.12)] transition-shadow duration-150">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-white">
         <Link href={href} className="block h-full w-full">
           <img
             src={resolvedImage}
             alt={item.name || 'Wishlist product'}
+            loading="lazy"
             onError={() => setImgError(true)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover"
           />
         </Link>
-
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
-          {hasDiscount && discountPercent > 0 && (
-            <span className="rounded-full bg-brown px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs">
-              {discountPercent}% OFF
-            </span>
-          )}
-          {isOutOfStock && (
-            <span className="rounded-full bg-navy/90 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs">
-              Out of stock
-            </span>
-          )}
-        </div>
       </div>
 
-      {/* Info & Actions */}
-      <div className="flex flex-1 flex-col justify-between p-4 gap-4">
-        <div className="space-y-2 text-center">
-          <h2 className="font-serif text-base font-semibold text-navy leading-snug line-clamp-2">
-            <Link href={href} className="hover:text-brown transition-colors">
+      <div className="flex flex-1 flex-col items-center justify-between px-4 pb-4 pt-3 text-center">
+        <div className="w-full space-y-1">
+          <h2 className="font-serif text-[15px] font-bold text-navy leading-[1.3] line-clamp-2 min-h-[2.6em]">
+            <Link href={href} className="hover:underline">
               {item.name}
             </Link>
           </h2>
+        </div>
 
+        <div className="w-full space-y-2.5 mt-2">
           <div className="flex flex-wrap items-baseline justify-center gap-2">
-            <span className="text-base font-bold text-brown">
-              {formatPrice(displayPrice)}
-            </span>
             {originalPrice !== null && (
-              <span className="text-xs text-navy/50 line-through">
+              <span className="text-[13px] text-muted line-through">
                 {formatPrice(originalPrice)}
               </span>
             )}
+            <span className="text-[14px] font-bold text-navy">
+              {formatPrice(displayPrice)}
+            </span>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2 border-t border-sage/60 pt-3">
-          <Link
-            href={href}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-navy px-3 py-2 text-xs font-semibold uppercase tracking-wider text-white hover:bg-brown transition-colors"
-          >
-            <span>View Details</span>
-            <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
-          </Link>
+          {isOutOfStock && (
+            <p className="text-[12px] font-medium text-muted">Out of stock</p>
+          )}
 
-          <button
-            type="button"
-            onClick={() => onRequestRemove(item)}
-            aria-label={`Remove ${item.name} from wishlist`}
-            title="Remove from wishlist"
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-sage bg-white px-3 text-xs font-semibold text-red-700 hover:border-red-300 hover:bg-red-50 transition-colors cursor-pointer"
-          >
-            <FontAwesomeIcon icon={faTrash} className="h-3 w-3" />
-            <span>Remove</span>
-          </button>
+          <div className="flex items-center gap-2 pt-1">
+            <Link
+              href={href}
+              className="flex-1 inline-flex h-10 items-center justify-center rounded-[2px] bg-btn-grey px-3 text-[12px] font-medium text-body hover:bg-navy hover:text-white transition-colors duration-150"
+            >
+              View Details
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => onRequestRemove(item)}
+              aria-label={`Remove ${item.name} from wishlist`}
+              className="inline-flex h-10 items-center justify-center rounded-[2px] border border-navy bg-white px-3 text-[12px] font-medium text-navy hover:bg-navy hover:text-white transition-colors duration-150 cursor-pointer"
+            >
+              Remove
+            </button>
+          </div>
         </div>
       </div>
     </article>
@@ -116,26 +101,14 @@ export default function WishlistClient() {
   } = useWishlist();
 
   const [confirmItem, setConfirmItem] = useState(null);
+  const confirmDialogRef = useRef(null);
+  useFocusTrap(Boolean(confirmItem), confirmDialogRef, () => setConfirmItem(null));
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       router.replace('/login-register?redirect=/wishlist');
     }
   }, [authLoading, isAuthenticated, router]);
-
-  useEffect(() => {
-    if (!confirmItem) return undefined;
-    const handleKey = (e) => {
-      if (e.key === 'Escape') setConfirmItem(null);
-    };
-    document.addEventListener('keydown', handleKey);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', handleKey);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [confirmItem]);
 
   const handleConfirmRemove = () => {
     const target = confirmItem;
@@ -147,30 +120,28 @@ export default function WishlistClient() {
 
   if (authLoading || !isAuthenticated) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-10 w-56" />
-        <ProductGridSkeleton count={4} />
-      </div>
+      <section className="livora-outer py-10 md:py-16">
+        <Container className="space-y-6">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-10 w-56" />
+          <ProductGridSkeleton count={4} />
+        </Container>
+      </section>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-6">
-      <Breadcrumb items={[{ label: 'My Wishlist' }]} />
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-6">
+        <Breadcrumb items={[{ label: 'My Wishlist' }]} />
 
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-sage pb-5">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brown">
-            Saved Collection
-          </p>
-          <h1 className="mt-1 font-serif text-3xl font-bold text-navy sm:text-4xl">
-            My Wishlist
-          </h1>
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-4 text-left">
+        <h1 className="font-serif text-[24px] md:text-[26px] font-bold text-navy leading-[1.2]">
+          My Wishlist
+        </h1>
 
         {!loading && !error && (
-          <p className="text-sm font-medium text-navy/75">
+          <p className="text-[13px] text-muted">
             {items.length} {items.length === 1 ? 'item' : 'items'} saved
           </p>
         )}
@@ -180,20 +151,19 @@ export default function WishlistClient() {
         <ProductGridSkeleton count={4} />
       ) : error ? (
         <ErrorState
-          title="Unable to Load Wishlist"
+          title="Unable to load wishlist"
           message={error}
           onRetry={refreshWishlist}
         />
       ) : items.length === 0 ? (
         <EmptyState
-          icon={faHeart}
           title="Your wishlist is empty"
-          description="Browse our curated furniture collection and tap the heart icon to save pieces you love."
+          description="Save furniture items while browsing to compare and revisit them later."
           actionLabel="Browse products"
           actionHref="/products"
         />
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {items.map((item) => (
             <WishlistCard
               key={item._id}
@@ -205,40 +175,41 @@ export default function WishlistClient() {
         </div>
       )}
 
-      {/* Remove Confirmation Modal */}
       {confirmItem && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/60 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/50"
           role="dialog"
           aria-modal="true"
           aria-labelledby="remove-wishlist-title"
           onClick={() => setConfirmItem(null)}
         >
           <div
-            className="relative w-full max-w-md rounded-2xl border border-sage bg-white p-6 shadow-2xl space-y-4"
+            ref={confirmDialogRef}
+            tabIndex={-1}
+            className="relative w-full max-w-md rounded-[2px] border border-border bg-white p-6 space-y-4 text-left shadow-[0_4px_16px_rgba(0,0,0,0.08)] focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setConfirmItem(null)}
               aria-label="Close confirmation dialog"
-              className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-sage bg-white text-navy hover:text-brown cursor-pointer"
+              className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-[2px] border border-border bg-white text-navy cursor-pointer"
             >
-              <FontAwesomeIcon icon={faXmark} className="h-3.5 w-3.5" />
+              <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
             </button>
 
-            <div className="space-y-2 pr-6">
+            <div className="space-y-2 pr-8">
               <h2
                 id="remove-wishlist-title"
-                className="font-serif text-xl font-bold text-navy"
+                className="font-serif text-[16px] font-bold text-navy"
               >
                 Remove from Wishlist
               </h2>
-              <p className="text-sm text-navy/80 leading-relaxed">
+              <p className="text-[14px] text-body leading-[1.5]">
                 Are you sure you want to remove this product from Wishlist?
               </p>
               {confirmItem.name && (
-                <p className="text-xs font-semibold text-brown">
+                <p className="text-[14px] font-medium text-navy">
                   {confirmItem.name}
                 </p>
               )}
@@ -248,14 +219,14 @@ export default function WishlistClient() {
               <button
                 type="button"
                 onClick={() => setConfirmItem(null)}
-                className="rounded-lg border border-sage bg-white px-4 py-2 text-sm font-semibold text-navy hover:border-brown transition-colors cursor-pointer"
+                className="h-10 rounded-[2px] border border-navy bg-white px-5 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:bg-navy hover:text-white transition-colors duration-150 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmRemove}
-                className="rounded-lg bg-red-700 px-5 py-2 text-sm font-semibold text-white hover:bg-red-800 transition-colors cursor-pointer"
+                className="h-10 rounded-[2px] bg-navy px-5 text-[12px] font-medium uppercase tracking-[0.5px] text-white hover:bg-navy-hover transition-colors duration-150 cursor-pointer"
               >
                 Remove
               </button>
@@ -263,6 +234,7 @@ export default function WishlistClient() {
           </div>
         </div>
       )}
-    </div>
+      </Container>
+    </section>
   );
 }

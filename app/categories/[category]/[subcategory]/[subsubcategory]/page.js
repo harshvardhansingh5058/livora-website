@@ -9,6 +9,7 @@ import {
   verifyHierarchy,
 } from '@/lib/catalogApi';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Container from '@/components/ui/Container';
 import CollectionBanner from '@/components/catalog/CollectionBanner';
 import ProductsClient from '@/components/products/ProductsClient';
 import ProductsPageSkeleton from '@/components/products/ProductsPageSkeleton';
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  const description = `Explore ${subSubCategory.name} in ${subCategory.name} (${category.name}) at Livora.`;
+  const description = `Browse ${subSubCategory.name} in ${subCategory.name} (${category.name}) at Livora.`;
   const ogImage = subSubCategory.image
     ? imageUrl(baseUrl, subSubCategory.image)
     : '';
@@ -47,6 +48,9 @@ export async function generateMetadata({ params }) {
   return {
     title: `${subSubCategory.name} — ${subCategory.name}`,
     description,
+    alternates: {
+      canonical: `/categories/${categorySlug}/${subCategorySlug}/${subSubCategorySlug}`,
+    },
     openGraph: {
       title: subSubCategory.name,
       description,
@@ -97,41 +101,43 @@ export default async function SubSubCategoryPage({ params, searchParams }) {
       : catBaseUrl;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-8">
-      <Breadcrumb
-        items={[
-          { label: 'Categories', href: '/categories' },
-          { label: category.name, href: `/categories/${category.slug}` },
-          {
-            label: subCategory.name,
-            href: `/categories/${category.slug}/${subCategory.slug}`,
-          },
-          { label: subSubCategory.name },
-        ]}
-      />
-
-      <CollectionBanner
-        eyebrow={`${category.name} • ${subCategory.name}`}
-        title={subSubCategory.name}
-        image={bannerImage}
-        baseUrl={bannerBaseUrl}
-      />
-
-      <Suspense fallback={<ProductsPageSkeleton />}>
-        <ProductsClient
-          initialProducts={productBundle.initialProducts}
-          initialBaseUrl={productBundle.initialBaseUrl}
-          initialPaginate={productBundle.initialPaginate}
-          initialError={productBundle.initialError}
-          initialFilterData={productBundle.initialFilterData}
-          lockedScope={lockedScope}
-          basePath={`/categories/${category.slug}/${subCategory.slug}/${subSubCategory.slug}`}
-          hideChrome
-          manageDocumentTitle={false}
-          emptyTitle="No products in this category yet"
-          emptyDescription="Explore other collections or view all furniture pieces."
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-8">
+        <Breadcrumb
+          items={[
+            { label: 'Categories', href: '/categories' },
+            { label: category.name, href: `/categories/${category.slug}` },
+            {
+              label: subCategory.name,
+              href: `/categories/${category.slug}/${subCategory.slug}`,
+            },
+            { label: subSubCategory.name },
+          ]}
         />
-      </Suspense>
-    </div>
+
+        <CollectionBanner
+          eyebrow={`${category.name} / ${subCategory.name}`}
+          title={subSubCategory.name}
+          image={bannerImage}
+          baseUrl={bannerBaseUrl}
+        />
+
+        <Suspense fallback={<ProductsPageSkeleton />}>
+          <ProductsClient
+            initialProducts={productBundle.initialProducts}
+            initialBaseUrl={productBundle.initialBaseUrl}
+            initialPaginate={productBundle.initialPaginate}
+            initialError={productBundle.initialError}
+            initialFilterData={productBundle.initialFilterData}
+            lockedScope={lockedScope}
+            basePath={`/categories/${category.slug}/${subCategory.slug}/${subSubCategory.slug}`}
+            hideChrome
+            manageDocumentTitle={false}
+            emptyTitle="No products in this category yet"
+            emptyDescription="View other collections or browse all furniture."
+          />
+        </Suspense>
+      </Container>
+    </section>
   );
 }

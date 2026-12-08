@@ -8,6 +8,9 @@ export const metadata = {
   title: 'Frequently Asked Questions',
   description:
     'Find answers about Livora furniture craftsmanship, materials, delivery estimates, and care.',
+  alternates: {
+    canonical: '/frequently-questions',
+  },
 };
 
 async function FaqContent({ searchParams }) {

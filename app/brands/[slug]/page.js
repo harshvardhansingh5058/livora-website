@@ -6,6 +6,7 @@ import {
   fetchScopedProductsAndFilters,
 } from '@/lib/catalogApi';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Container from '@/components/ui/Container';
 import CollectionBanner from '@/components/catalog/CollectionBanner';
 import ProductsClient from '@/components/products/ProductsClient';
 import ProductsPageSkeleton from '@/components/products/ProductsPageSkeleton';
@@ -24,13 +25,15 @@ export async function generateMetadata({ params }) {
   }
 
   const description =
-    record.description ||
-    `Browse handcrafted furniture pieces by ${record.name} on Livora.`;
+    record.description || `Browse furniture by ${record.name} at Livora.`;
   const ogImage = record.image ? imageUrl(baseUrl, record.image) : '';
 
   return {
     title: record.name,
     description,
+    alternates: {
+      canonical: `/brands/${slug}`,
+    },
     openGraph: {
       title: record.name,
       description,
@@ -59,38 +62,39 @@ export default async function BrandDetailPage({ params, searchParams }) {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-8">
-      <Breadcrumb
-        items={[
-          { label: 'Brands', href: '/brands' },
-          { label: brand.name },
-        ]}
-      />
-
-      <CollectionBanner
-        eyebrow="Brand Showcase"
-        title={brand.name}
-        description={brand.description}
-        image={brand.image}
-        baseUrl={baseUrl}
-        imageFit="contain"
-      />
-
-      <Suspense fallback={<ProductsPageSkeleton />}>
-        <ProductsClient
-          initialProducts={productBundle.initialProducts}
-          initialBaseUrl={productBundle.initialBaseUrl}
-          initialPaginate={productBundle.initialPaginate}
-          initialError={productBundle.initialError}
-          initialFilterData={productBundle.initialFilterData}
-          lockedScope={lockedScope}
-          basePath={`/brands/${brand.slug}`}
-          hideChrome
-          manageDocumentTitle={false}
-          emptyTitle="No products for this brand yet"
-          emptyDescription="Explore other makers or view the full Livora furniture catalogue."
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-8">
+        <Breadcrumb
+          items={[
+            { label: 'Brands', href: '/brands' },
+            { label: brand.name },
+          ]}
         />
-      </Suspense>
-    </div>
+
+        <CollectionBanner
+          eyebrow="Brand"
+          title={brand.name}
+          description={brand.description}
+          image={brand.image}
+          baseUrl={baseUrl}
+        />
+
+        <Suspense fallback={<ProductsPageSkeleton />}>
+          <ProductsClient
+            initialProducts={productBundle.initialProducts}
+            initialBaseUrl={productBundle.initialBaseUrl}
+            initialPaginate={productBundle.initialPaginate}
+            initialError={productBundle.initialError}
+            initialFilterData={productBundle.initialFilterData}
+            lockedScope={lockedScope}
+            basePath={`/brands/${brand.slug}`}
+            hideChrome
+            manageDocumentTitle={false}
+            emptyTitle="No products for this brand yet"
+            emptyDescription="Browse other brands or all products in the catalogue."
+          />
+        </Suspense>
+      </Container>
+    </section>
   );
 }

@@ -3,19 +3,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faCamera,
-  faEye,
-  faEyeSlash,
-  faSpinner,
-  faUser,
-  faXmark,
-} from '@fortawesome/free-solid-svg-icons';
+import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/components/ui/Toast';
 import { getApiErrorMessage } from '@/lib/api';
 import { getSafeRedirectPath, STRONG_PASSWORD_REGEX } from '@/lib/password';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Container from '@/components/ui/Container';
 import { Skeleton } from '@/components/ui/Skeleton';
 import PasswordStrengthHint from '@/components/auth/PasswordStrengthHint';
 
@@ -42,21 +36,18 @@ export default function LoginRegisterClient() {
     setActiveTab(tabParam === 'register' ? 'register' : 'login');
   }, [tabParam]);
 
-  // Redirect away if already logged in
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
       router.replace(targetRedirect);
     }
   }, [authLoading, isAuthenticated, router, targetRedirect]);
 
-  // Login State
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
   const [loginErrors, setLoginErrors] = useState({});
   const [loginServerError, setLoginServerError] = useState('');
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginSubmitting, setLoginSubmitting] = useState(false);
 
-  // Register State
   const [regForm, setRegForm] = useState({
     name: '',
     email: '',
@@ -233,30 +224,33 @@ export default function LoginRegisterClient() {
 
   if (authLoading || isAuthenticated) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 space-y-6">
-        <Skeleton className="h-6 w-44" />
-        <Skeleton className="h-[460px] w-full rounded-2xl" />
-      </div>
+      <section className="livora-outer py-10 md:py-16">
+        <Container className="space-y-6">
+          <Skeleton className="h-5 w-44" />
+          <Skeleton className="mx-auto h-[420px] max-w-[460px] w-full" />
+        </Container>
+      </section>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-6">
-      <Breadcrumb
-        items={[{ label: activeTab === 'register' ? 'Register' : 'Login' }]}
-      />
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-6">
+        <Breadcrumb
+          items={[{ label: activeTab === 'register' ? 'Register' : 'Login' }]}
+        />
 
-      <div className="mx-auto max-w-xl">
-        <div className="rounded-2xl border border-sage bg-white shadow-sm overflow-hidden">
-          {/* Reference-style Tabs Header */}
-          <div className="grid grid-cols-2 border-b border-sage bg-cream-soft/60">
+      <div className="mx-auto max-w-[460px]">
+        <div className="rounded-[2px] border border-border bg-white p-6 md:p-8 text-left">
+          {/* Plain Underlined Tabs */}
+          <div className="flex gap-6 border-b border-border mb-6">
             <button
               type="button"
               onClick={() => switchTab('login')}
-              className={`py-4 font-serif text-lg font-bold transition-colors cursor-pointer border-b-2 ${
+              className={`pb-3 font-serif text-[14px] font-bold border-b-2 transition-colors duration-150 cursor-pointer ${
                 activeTab === 'login'
-                  ? 'border-brown bg-white text-navy'
-                  : 'border-transparent text-navy/60 hover:text-navy'
+                  ? 'border-navy text-navy'
+                  : 'border-transparent text-body hover:text-navy'
               }`}
             >
               Login
@@ -264,398 +258,363 @@ export default function LoginRegisterClient() {
             <button
               type="button"
               onClick={() => switchTab('register')}
-              className={`py-4 font-serif text-lg font-bold transition-colors cursor-pointer border-b-2 ${
+              className={`pb-3 font-serif text-[14px] font-bold border-b-2 transition-colors duration-150 cursor-pointer ${
                 activeTab === 'register'
-                  ? 'border-brown bg-white text-navy'
-                  : 'border-transparent text-navy/60 hover:text-navy'
+                  ? 'border-navy text-navy'
+                  : 'border-transparent text-body hover:text-navy'
               }`}
             >
               Register
             </button>
           </div>
 
-          <div className="p-6 sm:p-8">
-            {activeTab === 'login' ? (
-              <form onSubmit={handleLoginSubmit} noValidate className="space-y-5">
-                <div className="space-y-1">
-                  <h1 className="font-serif text-2xl font-bold text-navy">
-                    Welcome Back
-                  </h1>
-                  <p className="text-sm text-navy/70">
-                    Sign in to manage your profile and saved wishlist pieces.
-                  </p>
+          {activeTab === 'login' ? (
+            <form onSubmit={handleLoginSubmit} noValidate className="space-y-4">
+              <h1 className="font-serif text-[20px] font-bold text-navy">
+                Sign In
+              </h1>
+
+              {loginServerError && (
+                <div
+                  role="alert"
+                  className="rounded-[2px] border border-navy bg-surface px-3.5 py-2.5 text-[13px] font-medium text-navy"
+                >
+                  {loginServerError}
                 </div>
+              )}
 
-                {loginServerError && (
-                  <div
-                    role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                  >
-                    {loginServerError}
-                  </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="login-email"
+                  className="block text-[13px] font-medium text-navy"
+                >
+                  Email Address
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  value={loginForm.email}
+                  onChange={(e) => {
+                    setLoginForm((prev) => ({ ...prev, email: e.target.value }));
+                    if (loginErrors.email) {
+                      setLoginErrors((prev) => ({ ...prev, email: '' }));
+                    }
+                  }}
+                  placeholder="you@example.com"
+                  className={`h-11 w-full rounded-[2px] border bg-white px-3.5 text-[14px] text-navy placeholder:text-muted focus:outline-none ${
+                    loginErrors.email
+                      ? 'border-navy'
+                      : 'border-border focus:border-navy'
+                  }`}
+                />
+                {loginErrors.email && (
+                  <p className="text-[12px] font-medium text-navy">
+                    {loginErrors.email}
+                  </p>
                 )}
+              </div>
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="login-email"
-                    className="block text-xs font-semibold uppercase tracking-wider text-navy"
-                  >
-                    Email Address <span className="text-red-600">*</span>
-                  </label>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="login-password"
+                  className="block text-[13px] font-medium text-navy"
+                >
+                  Password
+                </label>
+                <div className="relative">
                   <input
-                    id="login-email"
-                    type="email"
-                    autoComplete="email"
-                    value={loginForm.email}
+                    id="login-password"
+                    type={showLoginPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={loginForm.password}
                     onChange={(e) => {
-                      setLoginForm((prev) => ({ ...prev, email: e.target.value }));
-                      if (loginErrors.email) {
-                        setLoginErrors((prev) => ({ ...prev, email: '' }));
+                      setLoginForm((prev) => ({ ...prev, password: e.target.value }));
+                      if (loginErrors.password) {
+                        setLoginErrors((prev) => ({ ...prev, password: '' }));
                       }
                     }}
-                    placeholder="you@example.com"
-                    className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-navy placeholder:text-navy/40 focus:outline-none ${
-                      loginErrors.email
-                        ? 'border-red-500 bg-red-50/40'
-                        : 'border-sage bg-cream-soft/30 focus:border-brown focus:bg-white'
+                    placeholder="Enter your password"
+                    className={`h-11 w-full rounded-[2px] border bg-white px-3.5 pr-11 text-[14px] text-navy placeholder:text-muted focus:outline-none ${
+                      loginErrors.password
+                        ? 'border-navy'
+                        : 'border-border focus:border-navy'
                     }`}
                   />
-                  {loginErrors.email && (
-                    <p className="text-xs text-red-700">{loginErrors.email}</p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="login-password"
-                    className="block text-xs font-semibold uppercase tracking-wider text-navy"
-                  >
-                    Password <span className="text-red-600">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="login-password"
-                      type={showLoginPassword ? 'text' : 'password'}
-                      autoComplete="current-password"
-                      value={loginForm.password}
-                      onChange={(e) => {
-                        setLoginForm((prev) => ({ ...prev, password: e.target.value }));
-                        if (loginErrors.password) {
-                          setLoginErrors((prev) => ({ ...prev, password: '' }));
-                        }
-                      }}
-                      placeholder="Enter your password"
-                      className={`w-full rounded-lg border px-3.5 py-2.5 pr-11 text-sm text-navy placeholder:text-navy/40 focus:outline-none ${
-                        loginErrors.password
-                          ? 'border-red-500 bg-red-50/40'
-                          : 'border-sage bg-cream-soft/30 focus:border-brown focus:bg-white'
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowLoginPassword((prev) => !prev)}
-                      aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-navy/55 hover:text-brown cursor-pointer"
-                    >
-                      <FontAwesomeIcon
-                        icon={showLoginPassword ? faEyeSlash : faEye}
-                        className="h-4 w-4"
-                      />
-                    </button>
-                  </div>
-                  {loginErrors.password && (
-                    <p className="text-xs text-red-700">{loginErrors.password}</p>
-                  )}
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loginSubmitting}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-6 py-3 text-sm font-semibold uppercase tracking-wider text-white hover:bg-brown transition-colors disabled:opacity-60 cursor-pointer"
-                >
-                  {loginSubmitting && (
-                    <FontAwesomeIcon icon={faSpinner} className="h-4 w-4 animate-spin" />
-                  )}
-                  <span>{loginSubmitting ? 'Signing In...' : 'Login'}</span>
-                </button>
-
-                <p className="text-center text-xs text-navy/70">
-                  Don&apos;t have an account?{' '}
                   <button
                     type="button"
-                    onClick={() => switchTab('register')}
-                    className="font-semibold text-brown hover:text-navy underline underline-offset-2 cursor-pointer"
+                    onClick={() => setShowLoginPassword((prev) => !prev)}
+                    aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-navy cursor-pointer"
                   >
-                    Create one now
+                    <FontAwesomeIcon
+                      icon={showLoginPassword ? faEyeSlash : faEye}
+                      className="h-4 w-4"
+                    />
                   </button>
-                </p>
-              </form>
-            ) : (
-              <form onSubmit={handleRegisterSubmit} noValidate className="space-y-5">
-                <div className="space-y-1">
-                  <h1 className="font-serif text-2xl font-bold text-navy">
-                    Create an Account
-                  </h1>
-                  <p className="text-sm text-navy/70">
-                    Join Livora to curate your furniture wishlist and profile.
+                </div>
+                {loginErrors.password && (
+                  <p className="text-[12px] font-medium text-navy">
+                    {loginErrors.password}
                   </p>
-                </div>
-
-                {regServerError && (
-                  <div
-                    role="alert"
-                    className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-                  >
-                    {regServerError}
-                  </div>
                 )}
+              </div>
 
-                {/* Optional Avatar Upload */}
-                <div className="flex items-center gap-4">
-                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border border-sage bg-cream-soft flex items-center justify-center">
-                    {avatarPreview ? (
-                      <img
-                        src={avatarPreview}
-                        alt="Avatar preview"
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <FontAwesomeIcon icon={faUser} className="h-6 w-6 text-navy/45" />
-                    )}
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="inline-flex items-center gap-1.5 rounded-lg border border-sage bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:border-brown hover:text-brown transition-colors cursor-pointer">
-                        <FontAwesomeIcon icon={faCamera} className="h-3.5 w-3.5" />
-                        <span>{avatarFile ? 'Change Photo' : 'Upload Avatar (Optional)'}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleAvatarChange}
-                          className="sr-only"
-                        />
-                      </label>
-                      {avatarFile && (
-                        <button
-                          type="button"
-                          onClick={clearAvatar}
-                          className="inline-flex items-center gap-1 text-xs text-red-700 hover:underline cursor-pointer"
-                        >
-                          <FontAwesomeIcon icon={faXmark} className="h-3 w-3" />
-                          <span>Remove</span>
-                        </button>
-                      )}
-                    </div>
-                    {regErrors.avatar && (
-                      <p className="text-xs text-red-700">{regErrors.avatar}</p>
-                    )}
-                  </div>
+              <button
+                type="submit"
+                disabled={loginSubmitting}
+                className="w-full h-11 inline-flex items-center justify-center rounded-[2px] bg-navy px-5 text-[12px] font-medium uppercase tracking-[0.5px] text-white hover:bg-navy-hover transition-colors duration-150 disabled:opacity-60 cursor-pointer"
+              >
+                {loginSubmitting ? 'Signing In...' : 'Login'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleRegisterSubmit} noValidate className="space-y-4">
+              <h1 className="font-serif text-[20px] font-bold text-navy">
+                Create Account
+              </h1>
+
+              {regServerError && (
+                <div
+                  role="alert"
+                  className="rounded-[2px] border border-navy bg-surface px-3.5 py-2.5 text-[13px] font-medium text-navy"
+                >
+                  {regServerError}
                 </div>
+              )}
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="reg-name"
-                    className="block text-xs font-semibold uppercase tracking-wider text-navy"
-                  >
-                    Full Name <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    id="reg-name"
-                    type="text"
-                    autoComplete="name"
-                    value={regForm.name}
-                    onChange={(e) => {
-                      setRegForm((prev) => ({ ...prev, name: e.target.value }));
-                      if (regErrors.name) {
-                        setRegErrors((prev) => ({ ...prev, name: '' }));
-                      }
-                    }}
-                    placeholder="Aarav Sharma"
-                    className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-navy placeholder:text-navy/40 focus:outline-none ${
-                      regErrors.name
-                        ? 'border-red-500 bg-red-50/40'
-                        : 'border-sage bg-cream-soft/30 focus:border-brown focus:bg-white'
-                    }`}
-                  />
-                  {regErrors.name && (
-                    <p className="text-xs text-red-700">{regErrors.name}</p>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-name"
+                  className="block text-[13px] font-medium text-navy"
+                >
+                  Full Name
+                </label>
+                <input
+                  id="reg-name"
+                  type="text"
+                  autoComplete="name"
+                  value={regForm.name}
+                  onChange={(e) => {
+                    setRegForm((prev) => ({ ...prev, name: e.target.value }));
+                    if (regErrors.name) {
+                      setRegErrors((prev) => ({ ...prev, name: '' }));
+                    }
+                  }}
+                  placeholder="Aarav Sharma"
+                  className={`h-11 w-full rounded-[2px] border bg-white px-3.5 text-[14px] text-navy placeholder:text-muted focus:outline-none ${
+                    regErrors.name
+                      ? 'border-navy'
+                      : 'border-border focus:border-navy'
+                  }`}
+                />
+                {regErrors.name && (
+                  <p className="text-[12px] font-medium text-navy">
+                    {regErrors.name}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-email"
+                  className="block text-[13px] font-medium text-navy"
+                >
+                  Email Address
+                </label>
+                <input
+                  id="reg-email"
+                  type="email"
+                  autoComplete="email"
+                  value={regForm.email}
+                  onChange={(e) => {
+                    setRegForm((prev) => ({ ...prev, email: e.target.value }));
+                    if (regErrors.email) {
+                      setRegErrors((prev) => ({ ...prev, email: '' }));
+                    }
+                  }}
+                  placeholder="you@example.com"
+                  className={`h-11 w-full rounded-[2px] border bg-white px-3.5 text-[14px] text-navy placeholder:text-muted focus:outline-none ${
+                    regErrors.email
+                      ? 'border-navy'
+                      : 'border-border focus:border-navy'
+                  }`}
+                />
+                {regErrors.email && (
+                  <p className="text-[12px] font-medium text-navy">
+                    {regErrors.email}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-phone"
+                  className="block text-[13px] font-medium text-navy"
+                >
+                  Phone (Optional)
+                </label>
+                <input
+                  id="reg-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={regForm.phone}
+                  onChange={(e) =>
+                    setRegForm((prev) => ({ ...prev, phone: e.target.value }))
+                  }
+                  placeholder="+91 98765 43210"
+                  className="h-11 w-full rounded-[2px] border border-border bg-white px-3.5 text-[14px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block text-[13px] font-medium text-navy">
+                  Avatar (Optional)
+                </span>
+                <div className="flex items-center gap-3">
+                  {avatarPreview && (
+                    <img
+                      src={avatarPreview}
+                      alt="Avatar preview"
+                      className="h-11 w-11 rounded-full border border-border object-cover"
+                    />
                   )}
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="reg-email"
-                      className="block text-xs font-semibold uppercase tracking-wider text-navy"
-                    >
-                      Email Address <span className="text-red-600">*</span>
-                    </label>
+                  <label className="inline-flex h-10 items-center rounded-[2px] border border-border bg-white px-3.5 text-[13px] font-medium text-navy hover:border-navy transition-colors duration-150 cursor-pointer">
+                    <span>{avatarFile ? 'Change Photo' : 'Choose Image'}</span>
                     <input
-                      id="reg-email"
-                      type="email"
-                      autoComplete="email"
-                      value={regForm.email}
-                      onChange={(e) => {
-                        setRegForm((prev) => ({ ...prev, email: e.target.value }));
-                        if (regErrors.email) {
-                          setRegErrors((prev) => ({ ...prev, email: '' }));
-                        }
-                      }}
-                      placeholder="you@example.com"
-                      className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-navy placeholder:text-navy/40 focus:outline-none ${
-                        regErrors.email
-                          ? 'border-red-500 bg-red-50/40'
-                          : 'border-sage bg-cream-soft/30 focus:border-brown focus:bg-white'
-                      }`}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarChange}
+                      className="sr-only"
                     />
-                    {regErrors.email && (
-                      <p className="text-xs text-red-700">{regErrors.email}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="reg-phone"
-                      className="block text-xs font-semibold uppercase tracking-wider text-navy"
-                    >
-                      Phone (Optional)
-                    </label>
-                    <input
-                      id="reg-phone"
-                      type="tel"
-                      autoComplete="tel"
-                      value={regForm.phone}
-                      onChange={(e) =>
-                        setRegForm((prev) => ({ ...prev, phone: e.target.value }))
-                      }
-                      placeholder="+91 98765 43210"
-                      className="w-full rounded-lg border border-sage bg-cream-soft/30 px-3.5 py-2.5 text-sm text-navy placeholder:text-navy/40 focus:border-brown focus:bg-white focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="reg-password"
-                    className="block text-xs font-semibold uppercase tracking-wider text-navy"
-                  >
-                    Password <span className="text-red-600">*</span>
                   </label>
-                  <div className="relative">
-                    <input
-                      id="reg-password"
-                      type={showRegPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      value={regForm.password}
-                      onChange={(e) => {
-                        setRegForm((prev) => ({ ...prev, password: e.target.value }));
-                        if (regErrors.password) {
-                          setRegErrors((prev) => ({ ...prev, password: '' }));
-                        }
-                      }}
-                      placeholder="Create a strong password"
-                      className={`w-full rounded-lg border px-3.5 py-2.5 pr-11 text-sm text-navy placeholder:text-navy/40 focus:outline-none ${
-                        regErrors.password
-                          ? 'border-red-500 bg-red-50/40'
-                          : 'border-sage bg-cream-soft/30 focus:border-brown focus:bg-white'
-                      }`}
-                    />
+                  {avatarFile && (
                     <button
                       type="button"
-                      onClick={() => setShowRegPassword((prev) => !prev)}
-                      aria-label={showRegPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-navy/55 hover:text-brown cursor-pointer"
+                      onClick={clearAvatar}
+                      className="text-[12px] font-medium text-navy hover:underline cursor-pointer"
                     >
-                      <FontAwesomeIcon
-                        icon={showRegPassword ? faEyeSlash : faEye}
-                        className="h-4 w-4"
-                      />
+                      Remove
                     </button>
-                  </div>
-                  {regErrors.password && (
-                    <p className="text-xs text-red-700">{regErrors.password}</p>
                   )}
                 </div>
+                {regErrors.avatar && (
+                  <p className="text-[12px] font-medium text-navy">
+                    {regErrors.avatar}
+                  </p>
+                )}
+              </div>
 
-                <PasswordStrengthHint password={regForm.password} />
-
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="reg-confirm-password"
-                    className="block text-xs font-semibold uppercase tracking-wider text-navy"
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-password"
+                  className="block text-[13px] font-medium text-navy"
+                >
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="reg-password"
+                    type={showRegPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={regForm.password}
+                    onChange={(e) => {
+                      setRegForm((prev) => ({ ...prev, password: e.target.value }));
+                      if (regErrors.password) {
+                        setRegErrors((prev) => ({ ...prev, password: '' }));
+                      }
+                    }}
+                    placeholder="Create a strong password"
+                    className={`h-11 w-full rounded-[2px] border bg-white px-3.5 pr-11 text-[14px] text-navy placeholder:text-muted focus:outline-none ${
+                      regErrors.password
+                        ? 'border-navy'
+                        : 'border-border focus:border-navy'
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegPassword((prev) => !prev)}
+                    aria-label={showRegPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-navy cursor-pointer"
                   >
-                    Confirm Password <span className="text-red-600">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      id="reg-confirm-password"
-                      type={showRegConfirm ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      value={regForm.confirmPassword}
-                      onChange={(e) => {
-                        setRegForm((prev) => ({
+                    <FontAwesomeIcon
+                      icon={showRegPassword ? faEyeSlash : faEye}
+                      className="h-4 w-4"
+                    />
+                  </button>
+                </div>
+                {regErrors.password && (
+                  <p className="text-[12px] font-medium text-navy">
+                    {regErrors.password}
+                  </p>
+                )}
+              </div>
+
+              <PasswordStrengthHint password={regForm.password} />
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-confirm-password"
+                  className="block text-[13px] font-medium text-navy"
+                >
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="reg-confirm-password"
+                    type={showRegConfirm ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={regForm.confirmPassword}
+                    onChange={(e) => {
+                      setRegForm((prev) => ({
+                        ...prev,
+                        confirmPassword: e.target.value,
+                      }));
+                      if (regErrors.confirmPassword) {
+                        setRegErrors((prev) => ({
                           ...prev,
-                          confirmPassword: e.target.value,
+                          confirmPassword: '',
                         }));
-                        if (regErrors.confirmPassword) {
-                          setRegErrors((prev) => ({
-                            ...prev,
-                            confirmPassword: '',
-                          }));
-                        }
-                      }}
-                      placeholder="Re-enter your password"
-                      className={`w-full rounded-lg border px-3.5 py-2.5 pr-11 text-sm text-navy placeholder:text-navy/40 focus:outline-none ${
-                        regErrors.confirmPassword
-                          ? 'border-red-500 bg-red-50/40'
-                          : 'border-sage bg-cream-soft/30 focus:border-brown focus:bg-white'
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowRegConfirm((prev) => !prev)}
-                      aria-label={showRegConfirm ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-navy/55 hover:text-brown cursor-pointer"
-                    >
-                      <FontAwesomeIcon
-                        icon={showRegConfirm ? faEyeSlash : faEye}
-                        className="h-4 w-4"
-                      />
-                    </button>
-                  </div>
-                  {regErrors.confirmPassword && (
-                    <p className="text-xs text-red-700">
-                      {regErrors.confirmPassword}
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={regSubmitting}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-6 py-3 text-sm font-semibold uppercase tracking-wider text-white hover:bg-brown transition-colors disabled:opacity-60 cursor-pointer"
-                >
-                  {regSubmitting && (
-                    <FontAwesomeIcon icon={faSpinner} className="h-4 w-4 animate-spin" />
-                  )}
-                  <span>{regSubmitting ? 'Creating Account...' : 'Register'}</span>
-                </button>
-
-                <p className="text-center text-xs text-navy/70">
-                  Already have an account?{' '}
+                      }
+                    }}
+                    placeholder="Re-enter your password"
+                    className={`h-11 w-full rounded-[2px] border bg-white px-3.5 pr-11 text-[14px] text-navy placeholder:text-muted focus:outline-none ${
+                      regErrors.confirmPassword
+                        ? 'border-navy'
+                        : 'border-border focus:border-navy'
+                    }`}
+                  />
                   <button
                     type="button"
-                    onClick={() => switchTab('login')}
-                    className="font-semibold text-brown hover:text-navy underline underline-offset-2 cursor-pointer"
+                    onClick={() => setShowRegConfirm((prev) => !prev)}
+                    aria-label={showRegConfirm ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-navy cursor-pointer"
                   >
-                    Login here
+                    <FontAwesomeIcon
+                      icon={showRegConfirm ? faEyeSlash : faEye}
+                      className="h-4 w-4"
+                    />
                   </button>
-                </p>
-              </form>
-            )}
-          </div>
+                </div>
+                {regErrors.confirmPassword && (
+                  <p className="text-[12px] font-medium text-navy">
+                    {regErrors.confirmPassword}
+                  </p>
+                )}
+              </div>
+
+              <button
+                type="submit"
+                disabled={regSubmitting}
+                className="w-full h-11 inline-flex items-center justify-center rounded-[2px] bg-navy px-5 text-[12px] font-medium uppercase tracking-[0.5px] text-white hover:bg-navy-hover transition-colors duration-150 disabled:opacity-60 cursor-pointer"
+              >
+                {regSubmitting ? 'Creating Account...' : 'Register'}
+              </button>
+            </form>
+          )}
         </div>
       </div>
-    </div>
+      </Container>
+    </section>
   );
 }

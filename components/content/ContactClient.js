@@ -1,51 +1,24 @@
 'use client';
 
 import { useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faEnvelope,
-  faGlobe,
-  faLocationDot,
-  faPhone,
-} from '@fortawesome/free-solid-svg-icons';
-import {
-  faFacebookF,
-  faInstagram,
-  faLinkedinIn,
-  faPinterestP,
-  faWhatsapp,
-  faXTwitter,
-  faYoutube,
-} from '@fortawesome/free-brands-svg-icons';
 import { fetchContactData } from '@/lib/contentApi';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Container from '@/components/ui/Container';
 import ErrorState from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 
-function getSocialIcon(platform = '') {
-  const key = platform.toLowerCase();
-  if (key.includes('facebook')) return faFacebookF;
-  if (key.includes('instagram')) return faInstagram;
-  if (key.includes('twitter') || key === 'x') return faXTwitter;
-  if (key.includes('youtube')) return faYoutube;
-  if (key.includes('pinterest')) return faPinterestP;
-  if (key.includes('linkedin')) return faLinkedinIn;
-  if (key.includes('whatsapp')) return faWhatsapp;
-  return faGlobe;
-}
-
 export function ContactPageSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
-      <Skeleton className="h-5 w-44" />
-      <Skeleton className="h-10 w-64" />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        {[0, 1, 2].map((idx) => (
-          <Skeleton key={idx} className="h-44 w-full rounded-2xl" />
-        ))}
-      </div>
-      <Skeleton className="h-48 w-full rounded-2xl" />
-    </div>
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-8">
+        <Skeleton className="h-5 w-44" />
+        <Skeleton className="h-9 w-64" />
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
+          <Skeleton className="h-56 md:col-span-5" />
+          <Skeleton className="h-56 md:col-span-7" />
+        </div>
+      </Container>
+    </section>
   );
 }
 
@@ -83,19 +56,16 @@ export default function ContactClient({
   )}`;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-10">
-      <Breadcrumb items={[{ label: 'Contact Us' }]} />
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-8">
+        <Breadcrumb items={[{ label: 'Contact Us' }]} />
 
-      <div className="border-b border-sage pb-6 space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brown">
-          Get in Touch
-        </p>
-        <h1 className="font-serif text-3xl font-bold text-navy sm:text-4xl">
+      <div className="border-b border-border pb-5 space-y-2 text-left">
+        <h1 className="font-serif text-[24px] md:text-[26px] font-bold text-navy leading-[1.2]">
           Contact Us
         </h1>
-        <p className="max-w-2xl text-sm sm:text-base text-navy/75 leading-relaxed">
-          Have a question about dimensions, timber finishes, or availability?
-          Reach our Livora studio team directly by phone, email, or WhatsApp.
+        <p className="max-w-2xl text-[14px] text-body leading-[1.5]">
+          Support 10am to 7pm. Reach us by phone, email, or WhatsApp.
         </p>
       </div>
 
@@ -107,130 +77,111 @@ export default function ContactClient({
         />
       )}
 
-      {/* Contact Info Cards */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <div className="rounded-2xl border border-sage bg-white p-6 shadow-xs space-y-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cream text-brown">
-            <FontAwesomeIcon icon={faLocationDot} className="h-5 w-5" />
-          </div>
-          <h2 className="font-serif text-xl font-bold text-navy">
-            Studio Address
-          </h2>
-          <p className="text-sm text-navy/80 leading-relaxed">
-            {siteConfig.address}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-sage bg-white p-6 shadow-xs space-y-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cream text-brown">
-            <FontAwesomeIcon icon={faPhone} className="h-5 w-5" />
-          </div>
-          <h2 className="font-serif text-xl font-bold text-navy">Phone</h2>
-          <p className="text-sm text-navy/70">
-            Speak with our furniture specialists during studio hours.
-          </p>
-          <a
-            href={`tel:${siteConfig.phone.replace(/\s+/g, '')}`}
-            className="inline-block text-sm font-semibold text-brown hover:text-navy underline underline-offset-4 transition-colors"
-          >
-            {siteConfig.phone}
-          </a>
-        </div>
-
-        <div className="rounded-2xl border border-sage bg-white p-6 shadow-xs space-y-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-cream text-brown">
-            <FontAwesomeIcon icon={faEnvelope} className="h-5 w-5" />
-          </div>
-          <h2 className="font-serif text-xl font-bold text-navy">Email</h2>
-          <p className="text-sm text-navy/70">
-            Send product questions or custom finish requests anytime.
-          </p>
-          <a
-            href={mailtoHref}
-            className="inline-block text-sm font-semibold text-brown hover:text-navy underline underline-offset-4 break-all transition-colors"
-          >
-            {siteConfig.email}
-          </a>
-        </div>
-      </div>
-
-      {/* Direct Action Banner (No fake form) */}
-      <section className="rounded-2xl border border-navy/15 bg-navy text-white p-8 sm:p-10 shadow-sm">
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-2 max-w-xl">
-            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white">
-              Need assistance choosing a piece?
+      {/* Two-Column Layout */}
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-12 items-start text-left">
+        {/* Left: Plain Contact Details & Text Links */}
+        <div className="md:col-span-5 space-y-6 rounded-[2px] border border-border bg-white p-6">
+          <div className="space-y-1">
+            <h2 className="text-[12px] font-medium uppercase tracking-[0.5px] text-muted">
+              Address
             </h2>
-            <p className="text-sm sm:text-base text-white/80 leading-relaxed">
-              Write directly to our team and share the product name or dimensions
-              you are looking for.
+            <p className="text-[14px] text-navy leading-[1.5]">
+              {siteConfig.address}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="space-y-1 border-t border-border pt-4">
+            <h2 className="text-[12px] font-medium uppercase tracking-[0.5px] text-muted">
+              Phone
+            </h2>
+            <a
+              href={`tel:${siteConfig.phone.replace(/\s+/g, '')}`}
+              className="text-[14px] font-medium text-navy hover:underline"
+            >
+              {siteConfig.phone}
+            </a>
+          </div>
+
+          <div className="space-y-1 border-t border-border pt-4">
+            <h2 className="text-[12px] font-medium uppercase tracking-[0.5px] text-muted">
+              Email
+            </h2>
             <a
               href={mailtoHref}
-              className="inline-flex items-center gap-2 rounded-lg bg-brown px-6 py-3 text-sm font-semibold uppercase tracking-wider text-white hover:bg-cream hover:text-navy transition-colors"
+              className="text-[14px] font-medium text-navy hover:underline break-all"
             >
-              <FontAwesomeIcon icon={faEnvelope} className="h-4 w-4" />
-              <span>Send us an email</span>
+              {siteConfig.email}
             </a>
-
-            {whatsappUrl && (
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/30 px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white hover:border-cream hover:text-cream transition-colors"
-              >
-                <FontAwesomeIcon icon={faWhatsapp} className="h-4 w-4" />
-                <span>WhatsApp</span>
-              </a>
-            )}
           </div>
+
+          {socialLinks.length > 0 && (
+            <div className="space-y-2 border-t border-border pt-4">
+              <h2 className="text-[12px] font-medium uppercase tracking-[0.5px] text-muted">
+                Social
+              </h2>
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {socialLinks.map((item) => (
+                  <a
+                    key={item._id || item.platform}
+                    href={item.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[13px] font-medium text-navy hover:underline"
+                  >
+                    {item.platform}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
-        {socialLinks.length > 0 && (
-          <div className="mt-8 border-t border-white/15 pt-6 flex flex-wrap items-center gap-3">
-            <span className="text-xs font-semibold uppercase tracking-wider text-cream mr-2">
-              Follow Livora:
-            </span>
-            {socialLinks.map((item) => (
-              <a
-                key={item._id || item.platform}
-                href={item.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={item.platform}
-                title={item.platform}
-                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-3.5 py-2 text-xs font-medium text-white hover:border-cream hover:bg-brown transition-colors"
-              >
-                <FontAwesomeIcon
-                  icon={getSocialIcon(item.platform)}
-                  className="h-3.5 w-3.5"
-                />
-                <span>{item.platform}</span>
-              </a>
-            ))}
-          </div>
-        )}
-      </section>
+        {/* Right: Direct Email / WhatsApp & Optional Map */}
+        <div className="md:col-span-7 space-y-6">
+          <div className="rounded-[2px] border border-border bg-white p-6 space-y-4">
+            <h2 className="font-serif text-[20px] font-bold text-navy leading-[1.2]">
+              Product and Delivery Enquiries
+            </h2>
+            <p className="text-[14px] text-body leading-[1.5]">
+              Include the product name or SKU in your message for finish
+              availability and delivery dates.
+            </p>
 
-      {/* Embedded Map only when configuration provides a map URL */}
-      {mapUrl && (
-        <section
-          aria-label="Studio location map"
-          className="overflow-hidden rounded-2xl border border-sage bg-white shadow-xs"
-        >
-          <iframe
-            src={mapUrl}
-            title="Livora Location Map"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            className="h-80 w-full border-0"
-          />
-        </section>
-      )}
-    </div>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <a
+                href={mailtoHref}
+                className="inline-flex items-center justify-center rounded-[2px] bg-navy px-[28px] py-[12px] text-[12px] font-medium uppercase tracking-[0.5px] text-white hover:bg-navy-hover transition-colors duration-150"
+              >
+                Send us an email
+              </a>
+
+              {whatsappUrl && (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center rounded-[2px] border border-navy bg-white px-[28px] py-[12px] text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:bg-navy hover:text-white transition-colors duration-150"
+                >
+                  WhatsApp
+                </a>
+              )}
+            </div>
+          </div>
+
+          {mapUrl && (
+            <div className="overflow-hidden rounded-[2px] border border-border bg-white">
+              <iframe
+                src={mapUrl}
+                title="Livora Location Map"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-72 w-full border-0"
+              />
+            </div>
+          )}
+        </div>
+      </div>
+      </Container>
+    </section>
   );
 }

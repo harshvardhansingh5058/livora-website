@@ -3,32 +3,32 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faChevronDown,
-  faCircleQuestion,
-} from '@fortawesome/free-solid-svg-icons';
+import { faMinus, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { fetchFaqsData } from '@/lib/contentApi';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Container from '@/components/ui/Container';
 import EmptyState from '@/components/ui/EmptyState';
 import ErrorState from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export function FaqPageSkeleton() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      <Skeleton className="h-5 w-52" />
-      <Skeleton className="h-10 w-72" />
-      <div className="flex gap-2">
-        {[0, 1, 2, 3].map((idx) => (
-          <Skeleton key={idx} className="h-9 w-24 rounded-full" />
-        ))}
-      </div>
-      <div className="space-y-3">
-        {[0, 1, 2, 3, 4].map((idx) => (
-          <Skeleton key={idx} className="h-16 w-full rounded-xl" />
-        ))}
-      </div>
-    </div>
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-6">
+        <Skeleton className="h-5 w-52" />
+        <Skeleton className="h-9 w-72" />
+        <div className="flex gap-2">
+          {[0, 1, 2, 3].map((idx) => (
+            <Skeleton key={idx} className="h-11 w-24" />
+          ))}
+        </div>
+        <div className="space-y-3">
+          {[0, 1, 2, 3, 4].map((idx) => (
+            <Skeleton key={idx} className="h-14 w-full" />
+          ))}
+        </div>
+      </Container>
+    </section>
   );
 }
 
@@ -81,7 +81,6 @@ export default function FaqClient({
     }
   };
 
-  // Group FAQs by category for display
   const groupedFaqs = useMemo(() => {
     const groups = new Map();
     for (const item of faqs) {
@@ -93,46 +92,37 @@ export default function FaqClient({
   }, [faqs]);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-8">
-      <Breadcrumb items={[{ label: 'Frequently Asked Questions' }]} />
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-8">
+        <Breadcrumb items={[{ label: 'Frequently Asked Questions' }]} />
 
-      <div className="border-b border-sage pb-6 space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brown">
-          Help Centre
-        </p>
-        <h1 className="font-serif text-3xl font-bold text-navy sm:text-4xl">
+      <div className="border-b border-border pb-5 space-y-2 text-left">
+        <h1 className="font-serif text-[24px] md:text-[26px] font-bold text-navy leading-[1.2]">
           Frequently Asked Questions
         </h1>
-        <p className="max-w-2xl text-sm sm:text-base text-navy/75 leading-relaxed">
-          Answers to common questions about Livora furniture materials, finishes,
-          delivery timelines, and care.
+        <p className="max-w-2xl text-[14px] text-body leading-[1.5]">
+          Answers on timber care, delivery across India, and 7-day returns.
         </p>
       </div>
 
-      {/* Category Filter Tabs */}
       {categories.length > 0 && (
-        <div
-          role="tablist"
-          aria-label="FAQ categories"
-          className="flex flex-wrap gap-2"
-        >
+        <div role="tablist" aria-label="FAQ categories" className="flex flex-wrap gap-2">
           <button
             type="button"
             role="tab"
             aria-selected={!activeCategory}
             onClick={() => handleSelectCategory('')}
-            className={`rounded-full border px-4 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+            className={`h-10 rounded-[2px] border px-4 text-[13px] font-medium transition-colors duration-150 cursor-pointer ${
               !activeCategory
                 ? 'border-navy bg-navy text-white'
-                : 'border-sage bg-white text-navy hover:border-brown hover:text-brown'
+                : 'border-border bg-white text-body hover:border-navy hover:text-navy'
             }`}
           >
             All
           </button>
 
           {categories.map((cat) => {
-            const isActive =
-              activeCategory.toLowerCase() === cat.toLowerCase();
+            const isActive = activeCategory.toLowerCase() === cat.toLowerCase();
             return (
               <button
                 key={cat}
@@ -140,10 +130,10 @@ export default function FaqClient({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => handleSelectCategory(cat)}
-                className={`rounded-full border px-4 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
+                className={`h-10 rounded-[2px] border px-4 text-[13px] font-medium transition-colors duration-150 cursor-pointer ${
                   isActive
                     ? 'border-navy bg-navy text-white'
-                    : 'border-sage bg-white text-navy hover:border-brown hover:text-brown'
+                    : 'border-border bg-white text-body hover:border-navy hover:text-navy'
                 }`}
               >
                 {cat}
@@ -156,71 +146,59 @@ export default function FaqClient({
       {loading ? (
         <div className="space-y-3">
           {[0, 1, 2, 3, 4].map((idx) => (
-            <Skeleton key={idx} className="h-16 w-full rounded-xl" />
+            <Skeleton key={idx} className="h-14 w-full" />
           ))}
         </div>
       ) : error ? (
         <ErrorState
-          title="Unable to Load FAQs"
+          title="Unable to load FAQs"
           message={error}
           onRetry={() => loadFaqs(activeCategory)}
         />
       ) : groupedFaqs.length === 0 ? (
         <EmptyState
-          icon={faCircleQuestion}
           title="No FAQs available yet"
           description={
             activeCategory
-              ? `There are no questions listed under "${activeCategory}" right now.`
-              : 'Frequently asked questions will appear here once published.'
+              ? `No questions found under "${activeCategory}".`
+              : 'Questions and answers will appear here once published.'
           }
           actionLabel={activeCategory ? 'View All Categories' : 'Browse Products'}
           actionHref={activeCategory ? undefined : '/products'}
           onAction={activeCategory ? () => handleSelectCategory('') : undefined}
         />
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-8 max-w-3xl">
           {groupedFaqs.map(([categoryName, items]) => (
-            <section
-              key={categoryName}
-              className="rounded-2xl border border-sage bg-white p-6 sm:p-8 shadow-xs"
-            >
-              <h2 className="font-serif text-xl font-bold text-navy border-b border-sage/70 pb-3 mb-4">
+            <section key={categoryName} className="text-left">
+              <h2 className="font-serif text-[16px] font-bold text-navy pb-3 border-b border-border">
                 {categoryName}
               </h2>
 
-              <div className="divide-y divide-sage/60">
+              <div className="divide-y divide-border border-b border-border">
                 {items.map((faq, idx) => {
                   const key = faq._id || `${categoryName}-${idx}`;
                   const isOpen = openId === key;
 
                   return (
-                    <div key={key} className="py-3.5 first:pt-0 last:pb-0">
+                    <div key={key} className="py-4">
                       <button
                         type="button"
                         onClick={() => setOpenId(isOpen ? null : key)}
                         aria-expanded={isOpen}
-                        className="flex w-full items-center justify-between gap-4 py-1 text-left cursor-pointer group"
+                        className="flex w-full items-center justify-between gap-4 text-left cursor-pointer"
                       >
-                        <h3 className="font-serif text-base sm:text-lg font-semibold text-navy group-hover:text-brown transition-colors">
+                        <h3 className="font-serif text-[15px] font-bold text-navy">
                           {faq.question}
                         </h3>
-                        <span
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sage text-navy transition-all ${
-                            isOpen
-                              ? 'border-navy bg-navy text-white rotate-180'
-                              : 'bg-cream-soft'
-                          }`}
-                        >
-                          <FontAwesomeIcon
-                            icon={faChevronDown}
-                            className="h-3 w-3"
-                          />
-                        </span>
+                        <FontAwesomeIcon
+                          icon={isOpen ? faMinus : faPlus}
+                          className="h-3.5 w-3.5 shrink-0 text-body"
+                        />
                       </button>
 
                       {isOpen && (
-                        <p className="mt-2.5 pr-10 text-sm text-navy/80 leading-relaxed whitespace-pre-line">
+                        <p className="mt-2.5 pr-8 text-[14px] text-body leading-[1.5] whitespace-pre-line">
                           {faq.answer}
                         </p>
                       )}
@@ -232,6 +210,7 @@ export default function FaqClient({
           ))}
         </div>
       )}
-    </div>
+      </Container>
+    </section>
   );
 }

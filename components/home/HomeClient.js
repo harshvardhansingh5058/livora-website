@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { fetchHomePayload } from '@/lib/homeApi';
 import HeroSlider from '@/components/home/HeroSlider';
 import PromoCards from '@/components/home/PromoCards';
@@ -11,9 +12,14 @@ import WhyChooseUsSection from '@/components/home/WhyChooseUsSection';
 import TestimonialsSlider from '@/components/home/TestimonialsSlider';
 import FaqPreviewSection from '@/components/home/FaqPreviewSection';
 import HomeSkeleton from '@/components/home/HomeSkeleton';
-import QuickViewModal from '@/components/product/QuickViewModal';
 import ErrorState from '@/components/ui/ErrorState';
 import EmptyState from '@/components/ui/EmptyState';
+import Container from '@/components/ui/Container';
+
+const QuickViewModal = dynamic(
+  () => import('@/components/product/QuickViewModal'),
+  { ssr: false }
+);
 
 export default function HomeClient({
   initialData,
@@ -42,13 +48,15 @@ export default function HomeClient({
 
   if (error && !homeData) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <ErrorState
-          title="Unable to Load Catalogue"
-          message={error}
-          onRetry={handleRetry}
-        />
-      </div>
+      <section className="livora-outer py-10 md:py-16">
+        <Container>
+          <ErrorState
+            title="Unable to load catalogue"
+            message={error}
+            onRetry={handleRetry}
+          />
+        </Container>
+      </section>
     );
   }
 
@@ -78,19 +86,21 @@ export default function HomeClient({
 
   if (!hasAnyHomeContent) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <EmptyState
-          title="Catalogue is currently empty"
-          description="Add sliders, categories, and products in the admin panel to showcase them on the Livora home page."
-          actionLabel="Browse Catalogue"
-          actionHref="/products"
-        />
-      </div>
+      <section className="livora-outer py-10 md:py-16">
+        <Container>
+          <EmptyState
+            title="Catalogue is empty"
+            description="Published sliders, categories, and products will appear here."
+            actionLabel="Browse Products"
+            actionHref="/products"
+          />
+        </Container>
+      </section>
     );
   }
 
   return (
-    <div className="space-y-14 pb-16">
+    <div className="w-full">
       {/* 1. Hero Slider */}
       <HeroSlider sliders={sliders} baseUrl={baseUrls.sliders} />
 
@@ -104,7 +114,7 @@ export default function HomeClient({
         productBaseUrl={baseUrls.products}
       />
 
-      {/* 3. Tabbed Product Grid (Featured / New Arrivals / Onsale) */}
+      {/* 3. Tabbed Product Grid */}
       <ProductTabsSection
         featured={featured}
         newArrivals={newArrivals}
@@ -126,7 +136,7 @@ export default function HomeClient({
         onQuickView={setQuickViewProduct}
       />
 
-      {/* 6. Features Strip (/why-choose-us) */}
+      {/* 6. Features Strip */}
       <WhyChooseUsSection items={whyChooseUs} baseUrl={baseUrls.whyChooseUs} />
 
       {/* 7. Testimonials Slider */}
@@ -135,15 +145,17 @@ export default function HomeClient({
         baseUrl={baseUrls.testimonials}
       />
 
-      {/* 8. FAQ Preview Accordion */}
+      {/* 8. FAQ Preview */}
       <FaqPreviewSection faqs={faqs} />
 
-      <QuickViewModal
-        product={quickViewProduct}
-        baseUrl={baseUrls.products}
-        isOpen={Boolean(quickViewProduct)}
-        onClose={() => setQuickViewProduct(null)}
-      />
+      {quickViewProduct && (
+        <QuickViewModal
+          product={quickViewProduct}
+          baseUrl={baseUrls.products}
+          isOpen={Boolean(quickViewProduct)}
+          onClose={() => setQuickViewProduct(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import LoginRegisterClient from '@/components/auth/LoginRegisterClient';
+import Container from '@/components/ui/Container';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata = {
@@ -9,10 +10,12 @@ export const metadata = {
 
 function AuthFallback() {
   return (
-    <div className="mx-auto max-w-xl px-4 py-12 sm:px-6 space-y-6">
-      <Skeleton className="h-6 w-44" />
-      <Skeleton className="h-[460px] w-full rounded-2xl" />
-    </div>
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-6">
+        <Skeleton className="h-5 w-44" />
+        <Skeleton className="mx-auto h-[420px] max-w-[460px] w-full" />
+      </Container>
+    </section>
   );
 }
 

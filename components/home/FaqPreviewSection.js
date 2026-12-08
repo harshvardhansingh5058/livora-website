@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRight, faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faMinus } from '@fortawesome/free-solid-svg-icons';
+import Container from '@/components/ui/Container';
 
 export default function FaqPreviewSection({ faqs = [] }) {
   const [openId, setOpenId] = useState(faqs?.[0]?._id || null);
@@ -11,62 +12,48 @@ export default function FaqPreviewSection({ faqs = [] }) {
   if (!faqs || faqs.length === 0) return null;
 
   return (
-    <section aria-label="Frequently asked questions" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div className="rounded-2xl border border-sage bg-white p-6 sm:p-10 shadow-xs">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-sage pb-5 mb-6">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brown">
-              Need Help?
-            </p>
-            <h2 className="mt-1 font-serif text-3xl font-bold text-navy">
-              Frequently Asked Questions
-            </h2>
-          </div>
-
+    <section
+      aria-label="Frequently asked questions"
+      className="livora-outer py-10 md:py-16"
+    >
+      <Container className="space-y-6">
+        <div className="flex items-center gap-4">
+          <h2 className="font-serif text-[20px] font-bold text-navy shrink-0">
+            Frequently Asked Questions
+          </h2>
+          <div className="h-px flex-1 bg-border" />
           <Link
             href="/frequently-questions"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-brown hover:text-navy transition-colors"
+            className="text-[13px] font-medium text-navy hover:underline shrink-0"
           >
-            <span>View all</span>
-            <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
+            View all
           </Link>
         </div>
 
-        <div className="divide-y divide-sage/70">
+        <div className="divide-y divide-border border-y border-border bg-white">
           {faqs.map((faq, idx) => {
             const key = faq._id || idx;
             const isOpen = openId === key;
 
             return (
-              <div key={key} className="py-3.5 first:pt-0 last:pb-0">
+              <div key={key} className="py-4">
                 <button
                   type="button"
                   onClick={() => setOpenId(isOpen ? null : key)}
                   aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-4 py-1 text-left cursor-pointer group"
+                  className="flex w-full items-center justify-between gap-4 text-left cursor-pointer"
                 >
-                  <div className="space-y-1">
-                    {faq.category && (
-                      <span className="inline-block rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-semibold text-brown">
-                        {faq.category}
-                      </span>
-                    )}
-                    <h3 className="font-serif text-base sm:text-lg font-semibold text-navy group-hover:text-brown transition-colors">
-                      {faq.question}
-                    </h3>
-                  </div>
-
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-sage text-navy transition-all ${
-                      isOpen ? 'bg-navy text-white border-navy rotate-180' : 'bg-cream-soft'
-                    }`}
-                  >
-                    <FontAwesomeIcon icon={faChevronDown} className="h-3 w-3" />
-                  </span>
+                  <h3 className="font-serif text-[15px] font-bold text-navy">
+                    {faq.question}
+                  </h3>
+                  <FontAwesomeIcon
+                    icon={isOpen ? faMinus : faPlus}
+                    className="h-3.5 w-3.5 shrink-0 text-body"
+                  />
                 </button>
 
                 {isOpen && (
-                  <p className="mt-2 pr-10 text-sm text-navy/80 leading-relaxed">
+                  <p className="mt-2.5 pr-8 text-[14px] text-body leading-[1.5]">
                     {faq.answer}
                   </p>
                 )}
@@ -74,7 +61,7 @@ export default function FaqPreviewSection({ faqs = [] }) {
             );
           })}
         </div>
-      </div>
+      </Container>
     </section>
   );
 }

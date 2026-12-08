@@ -5,6 +5,7 @@ import {
   fetchProductExtras,
 } from '@/lib/productDetailApi';
 import ProductDetailClient from '@/components/product/ProductDetailClient';
+import Container from '@/components/ui/Container';
 import ErrorState from '@/components/ui/ErrorState';
 
 export const dynamic = 'force-dynamic';
@@ -30,6 +31,9 @@ export async function generateMetadata({ params }) {
   return {
     title: product.name,
     description,
+    alternates: {
+      canonical: `/product-details/${slug}`,
+    },
     openGraph: {
       title: product.name,
       description,
@@ -41,6 +45,12 @@ export async function generateMetadata({ params }) {
             },
           ]
         : [],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: product.name,
+      description,
+      images: ogImage ? [ogImage] : [],
     },
   };
 }
@@ -56,20 +66,28 @@ export default async function ProductDetailPage({ params }) {
 
   if (error || !product) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <ErrorState
-          title="Unable to Load Product"
-          message={
-            error ||
-            'Could not connect to the Livora catalogue server. Please try again shortly.'
-          }
-        />
-      </div>
+      <section className="livora-outer py-10 md:py-16">
+        <Container>
+          <ErrorState
+            title="Unable to Load Product"
+            message={
+              error ||
+              'Could not connect to the Livora catalogue server. Please try again shortly.'
+            }
+          />
+        </Container>
+      </section>
     );
   }
 
-  const { siteConfig, whatsappUrl, relatedProducts, relatedBaseUrl } =
-    await fetchProductExtras(product);
+  const {
+    siteConfig,
+    whatsappUrl,
+    relatedProducts,
+    relatedBaseUrl,
+    upsellProducts,
+    upsellBaseUrl,
+  } = await fetchProductExtras(product);
 
   return (
     <ProductDetailClient
@@ -79,6 +97,8 @@ export default async function ProductDetailPage({ params }) {
       whatsappUrl={whatsappUrl}
       relatedProducts={relatedProducts}
       relatedBaseUrl={relatedBaseUrl}
+      upsellProducts={upsellProducts}
+      upsellBaseUrl={upsellBaseUrl}
     />
   );
 }

@@ -21,10 +21,10 @@ export default function FilterSidebar({
       lockedScope?.sub_sub_category_slug
   );
   const hideBrands = Boolean(lockedScope?.brand_slug);
+
   const [minPriceInput, setMinPriceInput] = useState(filters.min_price || '');
   const [maxPriceInput, setMaxPriceInput] = useState(filters.max_price || '');
 
-  // Track expanded categories/subcategories in sidebar tree
   const [expandedCatSlug, setExpandedCatSlug] = useState(filters.category_slug || null);
   const [expandedSubSlug, setExpandedSubSlug] = useState(filters.sub_category_slug || null);
 
@@ -47,7 +47,10 @@ export default function FilterSidebar({
   };
 
   const handleSelectCategory = (catSlug) => {
-    const isSame = filters.category_slug === catSlug && !filters.sub_category_slug && !filters.sub_sub_category_slug;
+    const isSame =
+      filters.category_slug === catSlug &&
+      !filters.sub_category_slug &&
+      !filters.sub_sub_category_slug;
     if (isSame) {
       onUpdateFilters({
         category_slug: '',
@@ -65,7 +68,8 @@ export default function FilterSidebar({
   };
 
   const handleSelectSubCategory = (catSlug, subSlug) => {
-    const isSame = filters.sub_category_slug === subSlug && !filters.sub_sub_category_slug;
+    const isSame =
+      filters.sub_category_slug === subSlug && !filters.sub_sub_category_slug;
     if (isSame) {
       onUpdateFilters({
         category_slug: catSlug,
@@ -98,15 +102,14 @@ export default function FilterSidebar({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-sage pb-3">
-        <h2 className="font-serif text-lg font-bold text-navy">Filters</h2>
+    <div className="space-y-6 text-left">
+      <div className="flex items-center justify-between border-b border-border pb-3">
+        <h2 className="font-serif text-[16px] font-bold text-navy">Filters</h2>
         {hasActiveFilters && (
           <button
             type="button"
             onClick={onClearAll}
-            className="text-xs font-semibold text-brown hover:text-navy underline underline-offset-2 cursor-pointer"
+            className="nav-link-hover inline-block text-[13px] font-medium text-navy hover:font-bold hover:underline cursor-pointer"
           >
             Clear all
           </button>
@@ -115,11 +118,11 @@ export default function FilterSidebar({
 
       {/* Categories Tree */}
       {!hideCategories && categoryTree.length > 0 && (
-        <div className="space-y-2.5 border-b border-sage/70 pb-5">
-          <h3 className="font-serif text-sm font-bold uppercase tracking-wider text-navy">
+        <div className="space-y-2.5 border-b border-border pb-5">
+          <h3 className="font-serif text-[14px] font-bold text-navy">
             Categories
           </h3>
-          <ul className="space-y-1.5 text-sm">
+          <ul className="space-y-1 text-[13px]">
             {categoryTree.map((cat) => {
               const hasSubs = cat.subCategories?.length > 0;
               const isCatActive = filters.category_slug === cat.slug;
@@ -131,12 +134,10 @@ export default function FilterSidebar({
                     <button
                       type="button"
                       onClick={() => handleSelectCategory(cat.slug)}
-                      className={`flex-1 py-1 text-left transition-colors cursor-pointer ${
-                        isCatActive && !filters.sub_category_slug
-                          ? 'font-semibold text-brown'
-                          : isCatActive
-                            ? 'font-semibold text-navy'
-                            : 'text-navy/80 hover:text-brown'
+                      className={`nav-link-hover origin-left flex-1 py-1 text-left transition-colors duration-150 cursor-pointer ${
+                        isCatActive
+                          ? 'font-bold text-navy'
+                          : 'text-body hover:font-bold hover:text-navy'
                       }`}
                     >
                       {cat.name}
@@ -148,11 +149,11 @@ export default function FilterSidebar({
                           setExpandedCatSlug(isCatExpanded ? null : cat.slug)
                         }
                         aria-label={`Expand ${cat.name}`}
-                        className="p-1 text-navy/55 hover:text-brown cursor-pointer"
+                        className="nav-link-hover p-1.5 text-muted hover:text-navy cursor-pointer"
                       >
                         <FontAwesomeIcon
                           icon={faChevronDown}
-                          className={`h-2.5 w-2.5 transition-transform ${
+                          className={`h-2.5 w-2.5 transition-transform duration-150 ${
                             isCatExpanded ? 'rotate-180' : ''
                           }`}
                         />
@@ -161,7 +162,7 @@ export default function FilterSidebar({
                   </div>
 
                   {hasSubs && isCatExpanded && (
-                    <ul className="mt-1 ml-3 border-l border-sage pl-3 space-y-1">
+                    <ul className="mt-1 ml-3 border-l border-border pl-3 space-y-1">
                       {cat.subCategories.map((sub) => {
                         const hasSubSubs = sub.subSubCategories?.length > 0;
                         const isSubActive = filters.sub_category_slug === sub.slug;
@@ -176,12 +177,10 @@ export default function FilterSidebar({
                                 onClick={() =>
                                   handleSelectSubCategory(cat.slug, sub.slug)
                                 }
-                                className={`flex-1 py-0.5 text-left text-xs transition-colors cursor-pointer ${
-                                  isSubActive && !filters.sub_sub_category_slug
-                                    ? 'font-semibold text-brown'
-                                    : isSubActive
-                                      ? 'font-semibold text-navy'
-                                      : 'text-navy/75 hover:text-brown'
+                                className={`nav-link-hover origin-left flex-1 py-1 text-left text-[13px] transition-colors duration-150 cursor-pointer ${
+                                  isSubActive
+                                    ? 'font-bold text-navy'
+                                    : 'text-body hover:font-bold hover:text-navy'
                                 }`}
                               >
                                 {sub.name}
@@ -193,11 +192,11 @@ export default function FilterSidebar({
                                     setExpandedSubSlug(isSubExpanded ? null : sub.slug)
                                   }
                                   aria-label={`Expand ${sub.name}`}
-                                  className="p-1 text-navy/50 hover:text-brown cursor-pointer"
+                                  className="nav-link-hover p-1 text-muted hover:text-navy cursor-pointer"
                                 >
                                   <FontAwesomeIcon
                                     icon={faChevronDown}
-                                    className={`h-2 w-2 transition-transform ${
+                                    className={`h-2 w-2 transition-transform duration-150 ${
                                       isSubExpanded ? 'rotate-180' : ''
                                     }`}
                                   />
@@ -206,7 +205,7 @@ export default function FilterSidebar({
                             </div>
 
                             {hasSubSubs && isSubExpanded && (
-                              <ul className="mt-1 ml-2.5 border-l border-sage/70 pl-2.5 space-y-1">
+                              <ul className="mt-1 ml-2.5 border-l border-border pl-2.5 space-y-1">
                                 {sub.subSubCategories.map((subSub) => {
                                   const isSubSubActive =
                                     filters.sub_sub_category_slug === subSub.slug;
@@ -221,10 +220,10 @@ export default function FilterSidebar({
                                             subSub.slug
                                           )
                                         }
-                                        className={`block py-0.5 text-left text-xs transition-colors cursor-pointer ${
+                                        className={`nav-link-hover origin-left block py-0.5 text-left text-[12px] transition-colors duration-150 cursor-pointer ${
                                           isSubSubActive
-                                            ? 'font-semibold text-brown'
-                                            : 'text-navy/65 hover:text-brown'
+                                            ? 'font-bold text-navy'
+                                            : 'text-body hover:font-bold hover:text-navy'
                                         }`}
                                       >
                                         {subSub.name}
@@ -249,12 +248,12 @@ export default function FilterSidebar({
       {/* Price Range */}
       <form
         onSubmit={handlePriceSubmit}
-        className="space-y-3 border-b border-sage/70 pb-5"
+        className="space-y-3 border-b border-border pb-5"
       >
-        <h3 className="font-serif text-sm font-bold uppercase tracking-wider text-navy">
+        <h3 className="font-serif text-[14px] font-bold text-navy">
           Price Range (Rs.)
         </h3>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           <div>
             <label htmlFor="min-price" className="sr-only">
               Minimum price
@@ -267,7 +266,7 @@ export default function FilterSidebar({
               value={minPriceInput}
               onChange={(e) => setMinPriceInput(e.target.value)}
               placeholder="Min"
-              className="w-full rounded-lg border border-sage bg-cream-soft/40 px-3 py-1.5 text-sm text-navy placeholder:text-navy/45 focus:border-brown focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-[2px] border border-border bg-white px-3 text-[13px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
             />
           </div>
           <div>
@@ -282,43 +281,60 @@ export default function FilterSidebar({
               value={maxPriceInput}
               onChange={(e) => setMaxPriceInput(e.target.value)}
               placeholder="Max"
-              className="w-full rounded-lg border border-sage bg-cream-soft/40 px-3 py-1.5 text-sm text-navy placeholder:text-navy/45 focus:border-brown focus:bg-white focus:outline-none"
+              className="h-10 w-full rounded-[2px] border border-border bg-white px-3 text-[13px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
             />
           </div>
         </div>
         <button
           type="submit"
-          className="w-full rounded-lg border border-navy bg-white px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-navy hover:bg-navy hover:text-white transition-colors cursor-pointer"
+          className="nav-link-hover h-10 w-full rounded-[2px] border border-navy bg-white px-4 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:bg-navy hover:font-bold hover:text-white transition-colors duration-150 cursor-pointer"
         >
           Apply Price
         </button>
       </form>
 
-      {/* Availability: In Stock Toggle */}
-      <div className="border-b border-sage/70 pb-5">
-        <label className="flex items-center justify-between gap-3 cursor-pointer">
-          <span className="font-serif text-sm font-bold uppercase tracking-wider text-navy">
+      {/* Availability */}
+      <div className="space-y-2.5 border-b border-border pb-5">
+        <h3 className="font-serif text-[14px] font-bold text-navy">
+          Availability
+        </h3>
+        <button
+          type="button"
+          onClick={() =>
+            onUpdateFilters({
+              in_stock: filters.in_stock === 'true' ? '' : 'true',
+            })
+          }
+          aria-pressed={filters.in_stock === 'true'}
+          className="group flex w-full items-center gap-2.5 py-1 text-left text-[13px] cursor-pointer"
+        >
+          <span
+            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border transition-colors duration-150 ${
+              filters.in_stock === 'true'
+                ? 'border-navy bg-navy text-white'
+                : 'border-border-tab bg-white group-hover:border-navy'
+            }`}
+          >
+            {filters.in_stock === 'true' && (
+              <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" />
+            )}
+          </span>
+          <span
+            className={`nav-link-hover origin-left transition-colors duration-150 ${
+              filters.in_stock === 'true'
+                ? 'font-bold text-navy'
+                : 'text-body group-hover:font-bold group-hover:text-navy'
+            }`}
+          >
             In Stock Only
           </span>
-          <span className="relative inline-flex items-center">
-            <input
-              type="checkbox"
-              checked={filters.in_stock === 'true'}
-              onChange={(e) =>
-                onUpdateFilters({ in_stock: e.target.checked ? 'true' : '' })
-              }
-              className="peer sr-only"
-            />
-            <span className="h-5 w-9 rounded-full bg-sage transition-colors peer-checked:bg-brown" />
-            <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-xs transition-transform peer-checked:translate-x-4" />
-          </span>
-        </label>
+        </button>
       </div>
 
       {/* Brands */}
       {!hideBrands && brands.length > 0 && (
-        <div className="space-y-2.5 border-b border-sage/70 pb-5">
-          <h3 className="font-serif text-sm font-bold uppercase tracking-wider text-navy">
+        <div className="space-y-2.5 border-b border-border pb-5">
+          <h3 className="font-serif text-[14px] font-bold text-navy">
             Brands
           </h3>
           <ul className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
@@ -329,23 +345,23 @@ export default function FilterSidebar({
                   <button
                     type="button"
                     onClick={() => toggleSingleFilter('brand_slug', brand.slug)}
-                    className="flex w-full items-center gap-2.5 py-1 text-left text-sm cursor-pointer group"
+                    className="group flex w-full items-center gap-2.5 py-1 text-left text-[13px] cursor-pointer"
                   >
                     <span
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border transition-colors duration-150 ${
                         selected
-                          ? 'border-brown bg-brown text-white'
-                          : 'border-sage bg-white group-hover:border-brown'
+                          ? 'border-navy bg-navy text-white'
+                          : 'border-border-tab bg-white group-hover:border-navy'
                       }`}
                     >
                       {selected && <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" />}
                     </span>
                     <span
-                      className={
+                      className={`nav-link-hover origin-left transition-colors duration-150 ${
                         selected
-                          ? 'font-semibold text-brown'
-                          : 'text-navy/80 group-hover:text-brown'
-                      }
+                          ? 'font-bold text-navy'
+                          : 'text-body group-hover:font-bold group-hover:text-navy'
+                      }`}
                     >
                       {brand.name}
                     </span>
@@ -359,8 +375,8 @@ export default function FilterSidebar({
 
       {/* Materials */}
       {materials.length > 0 && (
-        <div className="space-y-2.5 border-b border-sage/70 pb-5">
-          <h3 className="font-serif text-sm font-bold uppercase tracking-wider text-navy">
+        <div className="space-y-2.5 border-b border-border pb-5">
+          <h3 className="font-serif text-[14px] font-bold text-navy">
             Materials
           </h3>
           <ul className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
@@ -378,23 +394,23 @@ export default function FilterSidebar({
                     onClick={() =>
                       onUpdateFilters({ material: selected ? '' : value })
                     }
-                    className="flex w-full items-center gap-2.5 py-1 text-left text-sm cursor-pointer group"
+                    className="group flex w-full items-center gap-2.5 py-1 text-left text-[13px] cursor-pointer"
                   >
                     <span
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border transition-colors duration-150 ${
                         selected
-                          ? 'border-brown bg-brown text-white'
-                          : 'border-sage bg-white group-hover:border-brown'
+                          ? 'border-navy bg-navy text-white'
+                          : 'border-border-tab bg-white group-hover:border-navy'
                       }`}
                     >
                       {selected && <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" />}
                     </span>
                     <span
-                      className={
+                      className={`nav-link-hover origin-left transition-colors duration-150 ${
                         selected
-                          ? 'font-semibold text-brown'
-                          : 'text-navy/80 group-hover:text-brown'
-                      }
+                          ? 'font-bold text-navy'
+                          : 'text-body group-hover:font-bold group-hover:text-navy'
+                      }`}
                     >
                       {mat.title}
                     </span>
@@ -408,11 +424,11 @@ export default function FilterSidebar({
 
       {/* Colours */}
       {colours.length > 0 && (
-        <div className="space-y-3">
-          <h3 className="font-serif text-sm font-bold uppercase tracking-wider text-navy">
+        <div className="space-y-2.5">
+          <h3 className="font-serif text-[14px] font-bold text-navy">
             Colours
           </h3>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-2">
             {colours.map((col) => {
               const value = col.slug || col.name || col._id;
               const selected =
@@ -430,15 +446,15 @@ export default function FilterSidebar({
                   title={col.name}
                   aria-label={`Filter by colour ${col.name}`}
                   aria-pressed={selected}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-all cursor-pointer ${
+                  className={`nav-link-hover inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 text-[12px] transition-colors duration-150 cursor-pointer ${
                     selected
-                      ? 'border-brown bg-brown/10 font-semibold text-brown ring-1 ring-brown'
-                      : 'border-sage bg-white text-navy/80 hover:border-brown'
+                      ? 'border-navy bg-surface font-bold text-navy'
+                      : 'border-border bg-white text-body hover:border-navy hover:font-bold hover:text-navy'
                   }`}
                 >
                   <span
-                    className="h-3.5 w-3.5 rounded-full border border-navy/20 shrink-0"
-                    style={{ backgroundColor: col.code || '#D3D3BE' }}
+                    className="h-3 w-3 rounded-full border border-border-tab shrink-0"
+                    style={{ backgroundColor: col.code || '#0A2947' }}
                   />
                   <span>{col.name}</span>
                 </button>

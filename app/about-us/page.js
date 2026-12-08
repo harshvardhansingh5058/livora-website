@@ -10,6 +10,9 @@ export const metadata = {
   title: 'About Us',
   description:
     'Learn about Livora’s handcrafted wooden furniture, craftsmanship standards, and customer stories.',
+  alternates: {
+    canonical: '/about-us',
+  },
 };
 
 async function AboutContent() {

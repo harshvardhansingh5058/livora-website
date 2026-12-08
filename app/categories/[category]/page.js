@@ -8,6 +8,7 @@ import {
   fetchSubCategoriesForCategory,
 } from '@/lib/catalogApi';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Container from '@/components/ui/Container';
 import CollectionBanner from '@/components/catalog/CollectionBanner';
 import ProductsClient from '@/components/products/ProductsClient';
 import ProductsPageSkeleton from '@/components/products/ProductsPageSkeleton';
@@ -26,13 +27,15 @@ export async function generateMetadata({ params }) {
   }
 
   const description =
-    record.description ||
-    `Explore handcrafted ${record.name} furniture at Livora.`;
+    record.description || `Explore ${record.name} furniture at Livora.`;
   const ogImage = record.image ? imageUrl(baseUrl, record.image) : '';
 
   return {
     title: record.name,
     description,
+    alternates: {
+      canonical: `/categories/${categorySlug}`,
+    },
     openGraph: {
       title: record.name,
       description,
@@ -60,56 +63,58 @@ export default async function CategoryPage({ params, searchParams }) {
   ]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-8">
-      <Breadcrumb
-        items={[
-          { label: 'Categories', href: '/categories' },
-          { label: category.name },
-        ]}
-      />
-
-      <CollectionBanner
-        eyebrow="Category Collection"
-        title={category.name}
-        description={category.description}
-        image={category.image}
-        baseUrl={baseUrl}
-      />
-
-      {subCategories.length > 0 && (
-        <section aria-label="Subcategories" className="space-y-3">
-          <h2 className="font-serif text-lg font-bold text-navy">
-            Explore {category.name}
-          </h2>
-          <div className="flex flex-wrap gap-2.5">
-            {subCategories.map((sub) => (
-              <Link
-                key={sub._id}
-                href={`/categories/${category.slug}/${sub.slug}`}
-                className="inline-flex items-center rounded-full border border-sage bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-navy hover:border-brown hover:bg-cream-soft hover:text-brown transition-colors"
-              >
-                {sub.name}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <Suspense fallback={<ProductsPageSkeleton />}>
-        <ProductsClient
-          initialProducts={productBundle.initialProducts}
-          initialBaseUrl={productBundle.initialBaseUrl}
-          initialPaginate={productBundle.initialPaginate}
-          initialError={productBundle.initialError}
-          initialFilterData={productBundle.initialFilterData}
-          lockedScope={lockedScope}
-          basePath={`/categories/${category.slug}`}
-          hideChrome
-          manageDocumentTitle={false}
-          emptyTitle="No products in this category yet"
-          emptyDescription="Check back soon or browse other furniture categories in our catalogue."
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-8">
+        <Breadcrumb
+          items={[
+            { label: 'Categories', href: '/categories' },
+            { label: category.name },
+          ]}
         />
-      </Suspense>
-    </div>
+
+        <CollectionBanner
+          eyebrow="Category"
+          title={category.name}
+          description={category.description}
+          image={category.image}
+          baseUrl={baseUrl}
+        />
+
+        {subCategories.length > 0 && (
+          <section aria-label="Subcategories" className="space-y-3 text-left">
+            <h2 className="font-serif text-[16px] font-bold text-navy">
+              {category.name}
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {subCategories.map((sub) => (
+                <Link
+                  key={sub._id}
+                  href={`/categories/${category.slug}/${sub.slug}`}
+                  className="inline-flex items-center rounded-[2px] border border-navy bg-white px-4 py-2 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:bg-navy hover:text-white transition-colors duration-150"
+                >
+                  {sub.name}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <Suspense fallback={<ProductsPageSkeleton />}>
+          <ProductsClient
+            initialProducts={productBundle.initialProducts}
+            initialBaseUrl={productBundle.initialBaseUrl}
+            initialPaginate={productBundle.initialPaginate}
+            initialError={productBundle.initialError}
+            initialFilterData={productBundle.initialFilterData}
+            lockedScope={lockedScope}
+            basePath={`/categories/${category.slug}`}
+            hideChrome
+            manageDocumentTitle={false}
+            emptyTitle="No products in this category yet"
+            emptyDescription="View other furniture categories in our catalogue."
+          />
+        </Suspense>
+      </Container>
+    </section>
   );
 }

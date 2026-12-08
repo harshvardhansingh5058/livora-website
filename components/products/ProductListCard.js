@@ -18,8 +18,7 @@ export default function ProductListCard({ product, baseUrl = '', onQuickView }) 
 
   if (!product) return null;
 
-  const { displayPrice, originalPrice, discountPercent, hasDiscount } =
-    getProductPricing(product);
+  const { displayPrice, originalPrice } = getProductPricing(product);
 
   const isOutOfStock =
     product.in_stock === false ||
@@ -42,66 +41,57 @@ export default function ProductListCard({ product, baseUrl = '', onQuickView }) 
     : imageUrl(baseUrl, product.image);
 
   return (
-    <article className="group flex flex-col sm:flex-row overflow-hidden rounded-xl border border-sage bg-white transition-all hover:border-brown/60 hover:shadow-md">
-      {/* Image */}
-      <div className="relative aspect-[4/3] sm:aspect-auto sm:w-64 shrink-0 overflow-hidden bg-cream-soft">
+    <article className="flex flex-col sm:flex-row overflow-hidden rounded-[2px] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.12)] transition-shadow duration-150">
+      <div className="relative aspect-[4/3] sm:w-60 shrink-0 overflow-hidden bg-white">
         <Link href={productHref} className="block h-full w-full">
           <img
             src={resolvedImage}
             alt={product.name || 'Furniture product'}
+            loading="lazy"
             onError={() => setImgError(true)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover"
           />
         </Link>
-
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
-          {hasDiscount && discountPercent > 0 && (
-            <span className="rounded-full bg-brown px-2.5 py-0.5 text-[11px] font-semibold text-white">
-              {discountPercent}% OFF
-            </span>
-          )}
-          {isOutOfStock && (
-            <span className="rounded-full bg-navy/90 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-              Out of Stock
-            </span>
-          )}
-        </div>
       </div>
 
-      {/* Details */}
-      <div className="flex flex-1 flex-col justify-between p-5 gap-4">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wider text-navy/60">
+      <div className="flex flex-1 flex-col justify-between p-5 gap-4 text-left">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
             <span>{categoryName}</span>
             {product.brand_id?.name && (
               <>
-                <span className="text-sage">•</span>
-                <span className="text-brown">{product.brand_id.name}</span>
+                <span>/</span>
+                <span>{product.brand_id.name}</span>
               </>
             )}
           </div>
 
-          <h3 className="font-serif text-xl font-semibold text-navy leading-snug">
-            <Link href={productHref} className="hover:text-brown transition-colors">
+          <h3 className="font-serif text-[16px] font-bold text-navy leading-[1.2]">
+            <Link href={productHref} className="hover:underline">
               {product.name}
             </Link>
           </h3>
 
           {(product.short_description || product.description) && (
-            <p className="text-sm text-navy/75 leading-relaxed line-clamp-2">
+            <p className="text-[14px] text-body leading-[1.5] line-clamp-2">
               {product.short_description || product.description}
             </p>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-sage/60 pt-3">
-          <div className="flex items-baseline gap-2.5">
-            <span className="text-lg font-bold text-brown">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-3">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            {originalPrice !== null && (
+              <span className="text-[13px] text-muted line-through">
+                {formatPrice(originalPrice)}
+              </span>
+            )}
+            <span className="text-[16px] font-bold text-navy">
               {formatPrice(displayPrice)}
             </span>
-            {originalPrice !== null && (
-              <span className="text-sm text-navy/50 line-through">
-                {formatPrice(originalPrice)}
+            {isOutOfStock && (
+              <span className="text-[12px] font-medium text-muted">
+                Out of stock
               </span>
             )}
           </div>
@@ -112,10 +102,10 @@ export default function ProductListCard({ product, baseUrl = '', onQuickView }) 
               disabled={isToggling}
               onClick={() => toggleWishlist(product)}
               aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer disabled:opacity-60 ${
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-[2px] border transition-colors duration-150 cursor-pointer disabled:opacity-60 ${
                 wishlisted
-                  ? 'border-brown bg-brown text-white'
-                  : 'border-sage bg-white text-navy hover:border-brown hover:text-brown'
+                  ? 'border-navy bg-navy text-white'
+                  : 'border-border bg-white text-navy hover:border-navy'
               }`}
             >
               <FontAwesomeIcon
@@ -127,11 +117,18 @@ export default function ProductListCard({ product, baseUrl = '', onQuickView }) 
             <button
               type="button"
               onClick={() => onQuickView?.(product)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-sage bg-white px-3.5 text-xs font-semibold text-navy hover:border-brown hover:text-brown transition-colors cursor-pointer"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[2px] border border-border bg-white px-3 text-[12px] font-medium text-navy hover:border-navy transition-colors duration-150 cursor-pointer"
             >
               <FontAwesomeIcon icon={faEye} className="h-3.5 w-3.5" />
               <span>Quick View</span>
             </button>
+
+            <Link
+              href={productHref}
+              className="inline-flex h-10 items-center justify-center rounded-[2px] bg-btn-grey px-4 text-[12px] font-medium text-body hover:bg-navy hover:text-white transition-colors duration-150"
+            >
+              View Details
+            </Link>
           </div>
         </div>
       </div>

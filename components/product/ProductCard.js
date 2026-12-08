@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -11,7 +12,11 @@ import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
 import { formatPrice, getProductPricing } from '@/lib/format';
 import { useWishlist } from '@/context/WishlistContext';
-import QuickViewModal from '@/components/product/QuickViewModal';
+
+const QuickViewModal = dynamic(
+  () => import('@/components/product/QuickViewModal'),
+  { ssr: false }
+);
 
 export default function ProductCard({ product, baseUrl = '', onQuickView }) {
   const { isInWishlist, toggleWishlist, togglingIds } = useWishlist();
@@ -20,8 +25,7 @@ export default function ProductCard({ product, baseUrl = '', onQuickView }) {
 
   if (!product) return null;
 
-  const { displayPrice, originalPrice, discountPercent, hasDiscount } =
-    getProductPricing(product);
+  const { displayPrice, originalPrice } = getProductPricing(product);
 
   const isOutOfStock =
     product.in_stock === false ||
@@ -61,94 +65,88 @@ export default function ProductCard({ product, baseUrl = '', onQuickView }) {
 
   return (
     <>
-      <article className="group relative flex flex-col overflow-hidden rounded-xl border border-sage bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-brown/60 hover:shadow-md">
+      <article className="group flex flex-col overflow-hidden rounded-[2px] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.12)] transition-shadow duration-150">
         {/* Image Frame */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-cream-soft">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-white">
           <Link href={productHref} className="block h-full w-full">
             <img
               src={resolvedImage}
               alt={product.name || 'Furniture product'}
+              loading="lazy"
               onError={() => setImgError(true)}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              className="h-full w-full object-cover"
             />
           </Link>
 
-          {/* Badges */}
-          <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
-            {hasDiscount && discountPercent > 0 && (
-              <span className="rounded-full bg-brown px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white shadow-xs">
-                {discountPercent}% OFF
-              </span>
-            )}
-            {isOutOfStock && (
-              <span className="rounded-full bg-navy/90 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white shadow-xs">
-                Out of Stock
-              </span>
-            )}
-          </div>
-
-          {/* Action Buttons: Wishlist & Quick View */}
-          <div className="absolute right-3 top-3 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={handleWishlist}
-              disabled={isToggling}
-              aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-              title={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-              className={`flex h-9 w-9 items-center justify-center rounded-full border shadow-xs transition-all cursor-pointer disabled:opacity-60 ${
-                wishlisted
-                  ? 'border-brown bg-brown text-white'
-                  : 'border-sage bg-white/95 text-navy hover:border-brown hover:text-brown'
-              }`}
-            >
-              <FontAwesomeIcon
-                icon={wishlisted ? faHeartSolid : faHeartRegular}
-                className="h-4 w-4"
-              />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleQuickView}
-              aria-label={`Quick view ${product.name}`}
-              title="Quick View"
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-sage bg-white/95 text-navy shadow-xs transition-all hover:border-brown hover:text-brown cursor-pointer md:opacity-0 md:translate-y-1 md:group-hover:opacity-100 md:group-hover:translate-y-0"
-            >
-              <FontAwesomeIcon icon={faEye} className="h-4 w-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleQuickView}
+            aria-label={`Quick view ${product.name}`}
+            title="Quick View"
+            className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-[2px] border border-border bg-white text-navy transition-opacity duration-150 hover:border-navy cursor-pointer md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
+          >
+            <FontAwesomeIcon icon={faEye} className="h-3.5 w-3.5" />
+          </button>
         </div>
 
-        {/* Content */}
-        <div className="flex flex-1 flex-col items-center justify-between p-4 text-center">
-          <div className="space-y-1.5 w-full">
-            <p className="text-xs font-medium uppercase tracking-wider text-navy/60 truncate">
-              {categoryName}
-            </p>
-            <h3 className="font-serif text-base font-semibold text-navy leading-snug line-clamp-2">
-              <Link
-                href={productHref}
-                className="hover:text-brown transition-colors"
-              >
+        {/* Centered Content */}
+        <div className="flex flex-1 flex-col items-center justify-between px-4 pb-4 pt-3 text-center">
+          <div className="w-full space-y-1">
+            <p className="text-[12px] text-muted truncate">{categoryName}</p>
+            <h3 className="font-serif text-[15px] font-bold text-navy leading-[1.3] line-clamp-2 min-h-[2.6em]">
+              <Link href={productHref} className="hover:underline">
                 {product.name}
               </Link>
             </h3>
           </div>
 
-          <div className="mt-3 pt-2.5 w-full border-t border-sage/50 flex flex-wrap items-baseline justify-center gap-2">
-            <span className="text-base font-bold text-brown">
-              {formatPrice(displayPrice)}
-            </span>
-            {originalPrice !== null && (
-              <span className="text-xs text-navy/50 line-through">
-                {formatPrice(originalPrice)}
+          <div className="w-full space-y-2.5 mt-2">
+            <div className="flex flex-wrap items-baseline justify-center gap-2">
+              {originalPrice !== null && (
+                <span className="text-[13px] text-muted line-through">
+                  {formatPrice(originalPrice)}
+                </span>
+              )}
+              <span className="text-[14px] font-bold text-navy">
+                {formatPrice(displayPrice)}
               </span>
+            </div>
+
+            {isOutOfStock && (
+              <p className="text-[12px] font-medium text-muted">Out of stock</p>
             )}
+
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleWishlist}
+                disabled={isToggling}
+                aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                title={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border transition-colors duration-150 cursor-pointer disabled:opacity-60 ${
+                  wishlisted
+                    ? 'border-navy bg-navy text-white'
+                    : 'border-border bg-white text-navy hover:border-navy'
+                }`}
+              >
+                <FontAwesomeIcon
+                  icon={wishlisted ? faHeartSolid : faHeartRegular}
+                  className="h-4 w-4"
+                />
+              </button>
+
+              <Link
+                href={productHref}
+                className="flex-1 inline-flex h-10 items-center justify-center rounded-[2px] bg-btn-grey px-3 text-[12px] font-medium text-body hover:bg-navy hover:text-white transition-colors duration-150"
+              >
+                View Details
+              </Link>
+            </div>
           </div>
         </div>
       </article>
 
-      {!onQuickView && (
+      {!onQuickView && localQuickViewOpen && (
         <QuickViewModal
           product={product}
           baseUrl={baseUrl}

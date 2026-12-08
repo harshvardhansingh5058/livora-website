@@ -7,26 +7,22 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faBars,
   faChevronDown,
-  faChevronRight,
-  faEnvelope,
   faHeart,
   faMagnifyingGlass,
-  faPhone,
-  faRightFromBracket,
-  faTableColumns,
   faUser,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
-import api from '@/lib/api';
 import { imageUrl } from '@/lib/image';
 import {
-  buildCategoryTree,
   DEFAULT_SITE_CONFIG,
-  normalizeConfiguration,
+  fetchCategoryTreeCached,
+  fetchSiteConfigCached,
 } from '@/lib/siteConfig';
 import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useToast } from '@/components/ui/Toast';
+import { useFocusTrap } from '@/lib/useFocusTrap';
+import Container from '@/components/ui/Container';
 import Logo from '@/components/layout/Logo';
 
 export default function Header() {
@@ -43,9 +39,12 @@ export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const userMenuRef = useRef(null);
+  const mobileDrawerRef = useRef(null);
 
-  // Mobile accordion expanded states
+  useFocusTrap(mobileOpen, mobileDrawerRef, () => setMobileOpen(false));
+
   const [expandedCatId, setExpandedCatId] = useState(null);
   const [expandedSubId, setExpandedSubId] = useState(null);
 
@@ -53,33 +52,14 @@ export default function Header() {
     let mounted = true;
 
     async function loadHeaderData() {
-      const [configRes, catRes, subRes, subSubRes] = await Promise.allSettled([
-        api.get('/configuration'),
-        api.get('/categories', { params: { limit: 50 } }),
-        api.get('/sub-categories', { params: { limit: 150 } }),
-        api.get('/sub-sub-categories', { params: { limit: 300 } }),
+      const [config, tree] = await Promise.all([
+        fetchSiteConfigCached(),
+        fetchCategoryTreeCached(),
       ]);
 
       if (!mounted) return;
-
-      if (configRes.status === 'fulfilled' && configRes.value?.data?._status) {
-        setSiteConfig(normalizeConfiguration(configRes.value.data._data));
-      }
-
-      const categories =
-        catRes.status === 'fulfilled' && Array.isArray(catRes.value?.data?._data)
-          ? catRes.value.data._data
-          : [];
-      const subCategories =
-        subRes.status === 'fulfilled' && Array.isArray(subRes.value?.data?._data)
-          ? subRes.value.data._data
-          : [];
-      const subSubCategories =
-        subSubRes.status === 'fulfilled' && Array.isArray(subSubRes.value?.data?._data)
-          ? subSubRes.value.data._data
-          : [];
-
-      setCategoryTree(buildCategoryTree(categories, subCategories, subSubCategories));
+      setSiteConfig(config);
+      setCategoryTree(tree);
     }
 
     loadHeaderData();
@@ -88,19 +68,25 @@ export default function Header() {
     };
   }, []);
 
-  // Close menus on route change
   useEffect(() => {
     setMobileOpen(false);
     setActiveMegaId(null);
     setUserMenuOpen(false);
   }, [pathname]);
 
-  // Reset avatar fallback when user avatar changes
   useEffect(() => {
     setAvatarError(false);
   }, [user?.avatar]);
 
-  // Close user dropdown on outside click or Escape
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 110);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   useEffect(() => {
     if (!userMenuOpen) return undefined;
     const handleClickOutside = (event) => {
@@ -118,16 +104,6 @@ export default function Header() {
       document.removeEventListener('keydown', handleEscape);
     };
   }, [userMenuOpen]);
-
-  // Lock body scroll when mobile drawer is open
-  useEffect(() => {
-    if (!mobileOpen) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [mobileOpen]);
 
   const visibleNavCategories = useMemo(
     () => categoryTree.slice(0, 5),
@@ -149,7 +125,7 @@ export default function Header() {
     logout();
     setMobileOpen(false);
     setUserMenuOpen(false);
-    showToast('Logged out successfully', 'info');
+    showToast('Logged out', 'info');
     router.push('/');
   };
 
@@ -167,130 +143,128 @@ export default function Header() {
 
   const hasAvatar = Boolean(user?.avatar) && !avatarError;
 
+  const getNavItemClass = (active) =>
+    `nav-link-hover py-3.5 text-[12px] leading-none uppercase tracking-[0.5px] transition-colors duration-150 inline-flex items-center gap-1.5 border-b-2 hover:font-bold hover:text-navy ${
+      active
+        ? 'border-navy font-bold text-navy'
+        : 'border-transparent font-medium text-body'
+    }`;
+
   const navLinkClass = (href) => {
     const active = href === '/' ? pathname === '/' : pathname.startsWith(href);
-    return `px-3 py-4 text-xs font-semibold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 ${
-      active ? 'text-brown' : 'text-navy hover:text-brown'
-    }`;
+    return getNavItemClass(active);
   };
 
   return (
     <>
-      <header className="w-full bg-white shadow-xs relative z-40">
-        {/* Top Utility Bar */}
-        <div className="bg-navy text-white text-xs">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-white/90">
-              <span className="hidden sm:inline text-cream/90 font-medium">
-                Contact us 24/7:
-              </span>
+      {/* 1. Top Bar */}
+      <div className="livora-outer bg-white border-b border-border text-[11px] text-body relative z-40">
+        <Container className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="hidden sm:inline">Support 10am to 7pm:</span>
               <a
                 href={`tel:${siteConfig.phone.replace(/\s+/g, '')}`}
-                className="inline-flex items-center gap-1.5 hover:text-cream transition-colors"
+                className="nav-link-hover inline-block hover:font-bold hover:text-navy transition-colors duration-150"
               >
-                <FontAwesomeIcon icon={faPhone} className="h-3 w-3 text-cream" />
-                <span>{siteConfig.phone}</span>
+                {siteConfig.phone}
               </a>
-              <span className="text-white/30" aria-hidden="true">/</span>
+              <span className="text-border" aria-hidden="true">/</span>
               <a
                 href={`mailto:${siteConfig.email}`}
-                className="inline-flex items-center gap-1.5 hover:text-cream transition-colors"
+                className="nav-link-hover inline-block hover:font-bold hover:text-navy transition-colors duration-150"
               >
-                <FontAwesomeIcon icon={faEnvelope} className="h-3 w-3 text-cream" />
-                <span>{siteConfig.email}</span>
+                {siteConfig.email}
               </a>
             </div>
 
-            <div className="flex items-center gap-3 ml-auto">
+            <div className="flex items-center gap-2 ml-auto">
               {isAuthenticated ? (
                 <>
                   <Link
                     href="/my-dashboard"
-                    className="hover:text-cream transition-colors font-medium"
+                    className="nav-link-hover inline-block font-medium text-navy hover:font-bold hover:underline"
                   >
-                    Hi, {user?.name || 'Account'}
+                    {user?.name || 'Account'}
                   </Link>
-                  <span className="text-white/30" aria-hidden="true">|</span>
+                  <span className="text-border" aria-hidden="true">/</span>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="inline-flex items-center gap-1 hover:text-cream transition-colors cursor-pointer"
+                    className="nav-link-hover inline-block hover:font-bold hover:text-navy transition-colors duration-150 cursor-pointer"
                   >
-                    <FontAwesomeIcon icon={faRightFromBracket} className="h-3 w-3" />
-                    <span>Logout</span>
+                    Logout
                   </button>
                 </>
               ) : (
-                <div className="flex items-center gap-2">
-                  <Link href="/login-register" className="hover:text-cream transition-colors">
+                <>
+                  <Link
+                    href="/login-register"
+                    className="nav-link-hover inline-block hover:font-bold hover:text-navy transition-colors duration-150"
+                  >
                     Login
                   </Link>
-                  <span className="text-white/35">/</span>
+                  <span className="text-border" aria-hidden="true">/</span>
                   <Link
                     href="/login-register?tab=register"
-                    className="hover:text-cream transition-colors"
+                    className="nav-link-hover inline-block hover:font-bold hover:text-navy transition-colors duration-150"
                   >
                     Register
                   </Link>
-                </div>
+                </>
               )}
             </div>
-          </div>
+          </Container>
         </div>
 
-        {/* Main Header Row */}
-        <div className="border-b border-sage/70 bg-white">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-            {/* Mobile Hamburger + Brand Logo */}
+        {/* 2. Logo Row (sticky on mobile/tablet, scrolls on desktop) */}
+        <header className="livora-outer border-b border-border bg-white sticky top-0 z-40 lg:static">
+          <Container className="flex items-center justify-between gap-4 py-5">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open navigation menu"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-sage text-navy hover:border-brown hover:text-brown lg:hidden cursor-pointer"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-[2px] border border-border text-navy hover:border-navy transition-colors duration-150 lg:hidden cursor-pointer"
               >
                 <FontAwesomeIcon icon={faBars} className="h-4 w-4" />
               </button>
               <Logo />
             </div>
 
-            {/* Desktop Search + Action Icons */}
-            <div className="flex items-center gap-3 sm:gap-4 flex-1 justify-end">
+            <div className="flex items-center gap-3">
               <form
                 onSubmit={handleSearchSubmit}
                 role="search"
-                className="hidden md:flex items-center w-full max-w-sm rounded-lg border border-sage bg-cream-soft/50 focus-within:border-brown focus-within:bg-white transition-colors overflow-hidden"
+                className="hidden md:flex items-center w-[240px] h-10 rounded-[2px] border border-border bg-white focus-within:border-navy transition-colors duration-150 overflow-hidden"
               >
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search furniture, sofas, tables..."
+                  placeholder="Search product..."
                   aria-label="Search products"
-                  className="w-full bg-transparent px-4 py-2 text-sm text-navy placeholder:text-navy/50 focus:outline-none"
+                  className="w-full h-full bg-transparent px-3 text-[12px] text-navy placeholder:text-muted focus:outline-none"
                 />
                 <button
                   type="submit"
                   aria-label="Search"
-                  className="px-4 py-2.5 text-navy hover:text-brown transition-colors cursor-pointer"
+                  className="h-full px-3 text-navy hover:opacity-75 transition-opacity duration-150 cursor-pointer"
                 >
-                  <FontAwesomeIcon icon={faMagnifyingGlass} className="h-4 w-4" />
+                  <FontAwesomeIcon icon={faMagnifyingGlass} className="h-3.5 w-3.5" />
                 </button>
               </form>
 
-              {/* Wishlist Icon with Count */}
               <Link
                 href="/wishlist"
                 aria-label={`Wishlist (${wishlistCount} items)`}
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-sage bg-white text-navy hover:border-brown hover:text-brown transition-colors"
+                className="nav-link-hover relative inline-flex h-10 w-10 items-center justify-center rounded-[2px] border border-border bg-white text-navy hover:border-navy transition-colors duration-150"
               >
                 <FontAwesomeIcon icon={faHeart} className="h-4 w-4" />
-                <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-brown px-1 text-[11px] font-semibold text-white">
+                <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-navy px-1 text-[11px] font-medium text-white">
                   {wishlistCount}
                 </span>
               </Link>
 
-              {/* Login / Account Dropdown */}
               {isAuthenticated ? (
                 <div className="relative" ref={userMenuRef}>
                   <button
@@ -299,26 +273,23 @@ export default function Header() {
                     aria-expanded={userMenuOpen}
                     aria-haspopup="menu"
                     aria-label="Account menu"
-                    className="inline-flex h-10 items-center gap-2 rounded-lg border border-sage bg-white px-2.5 text-navy hover:border-brown transition-colors cursor-pointer"
+                    className="nav-link-hover inline-flex h-10 items-center gap-2 rounded-[2px] border border-border bg-white px-2.5 text-navy hover:border-navy transition-colors duration-150 cursor-pointer"
                   >
                     {hasAvatar ? (
                       <img
                         src={imageUrl(authBaseUrl, user.avatar)}
                         alt={user?.name || 'User avatar'}
                         onError={() => setAvatarError(true)}
-                        className="h-7 w-7 rounded-full object-cover border border-sage"
+                        className="h-6 w-6 rounded-full object-cover border border-border"
                       />
                     ) : (
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-navy text-xs font-bold text-cream">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-navy text-[11px] font-bold text-white">
                         {userInitials}
                       </span>
                     )}
-                    <span className="hidden sm:inline max-w-[110px] truncate text-xs font-semibold">
-                      {user?.name?.split(' ')[0] || 'Account'}
-                    </span>
                     <FontAwesomeIcon
                       icon={faChevronDown}
-                      className={`h-2.5 w-2.5 text-navy/60 transition-transform ${
+                      className={`h-2.5 w-2.5 text-muted transition-transform duration-150 ${
                         userMenuOpen ? 'rotate-180' : ''
                       }`}
                     />
@@ -327,13 +298,13 @@ export default function Header() {
                   {userMenuOpen && (
                     <div
                       role="menu"
-                      className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-sage bg-white py-1.5 shadow-xl z-50"
+                      className="absolute right-0 top-full mt-1.5 w-52 rounded-[2px] border border-border bg-white py-1 shadow-[0_2px_10px_rgba(0,0,0,0.08)] z-50"
                     >
-                      <div className="border-b border-sage/60 px-4 py-2.5">
-                        <p className="text-xs font-semibold text-navy truncate">
+                      <div className="border-b border-border px-3.5 py-2.5">
+                        <p className="text-[12px] font-bold text-navy truncate">
                           {user?.name}
                         </p>
-                        <p className="text-[11px] text-navy/60 truncate">
+                        <p className="text-[11px] text-muted truncate">
                           {user?.email}
                         </p>
                       </div>
@@ -341,34 +312,29 @@ export default function Header() {
                         href="/my-dashboard"
                         role="menuitem"
                         onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-navy hover:bg-cream-soft hover:text-brown transition-colors"
+                        className="block px-3.5 py-2 text-[12px] text-body hover:bg-surface hover:font-bold hover:text-navy transition-colors duration-150"
                       >
-                        <FontAwesomeIcon icon={faTableColumns} className="h-3.5 w-3.5 text-brown" />
-                        <span>My Dashboard</span>
+                        My Dashboard
                       </Link>
                       <Link
                         href="/wishlist"
                         role="menuitem"
                         onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center justify-between px-4 py-2.5 text-sm text-navy hover:bg-cream-soft hover:text-brown transition-colors"
+                        className="flex items-center justify-between px-3.5 py-2 text-[12px] text-body hover:bg-surface hover:font-bold hover:text-navy transition-colors duration-150"
                       >
-                        <span className="inline-flex items-center gap-2.5">
-                          <FontAwesomeIcon icon={faHeart} className="h-3.5 w-3.5 text-brown" />
-                          <span>Wishlist</span>
-                        </span>
-                        <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-navy">
+                        <span>Wishlist</span>
+                        <span className="text-[11px] text-muted">
                           {wishlistCount}
                         </span>
                       </Link>
-                      <div className="my-1 border-t border-sage/60" />
+                      <div className="my-1 border-t border-border" />
                       <button
                         type="button"
                         role="menuitem"
                         onClick={handleLogout}
-                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                        className="block w-full px-3.5 py-2 text-left text-[12px] text-body hover:bg-surface hover:font-bold hover:text-navy transition-colors duration-150 cursor-pointer"
                       >
-                        <FontAwesomeIcon icon={faRightFromBracket} className="h-3.5 w-3.5" />
-                        <span>Logout</span>
+                        Logout
                       </button>
                     </div>
                   )}
@@ -377,81 +343,87 @@ export default function Header() {
                 <Link
                   href="/login-register"
                   aria-label="Login or Register"
-                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-sage bg-white px-3 text-navy hover:border-brown hover:text-brown transition-colors"
+                  className="nav-link-hover inline-flex h-10 w-10 items-center justify-center rounded-[2px] border border-border bg-white text-navy hover:border-navy transition-colors duration-150"
                 >
                   <FontAwesomeIcon icon={faUser} className="h-4 w-4" />
-                  <span className="hidden sm:inline text-xs font-semibold uppercase tracking-wide">
-                    Login / Register
-                  </span>
                 </Link>
               )}
             </div>
-          </div>
+          </Container>
 
           {/* Mobile Search Bar */}
-          <div className="border-t border-sage/50 px-4 py-2.5 md:hidden bg-cream-soft/40">
-            <form
-              onSubmit={handleSearchSubmit}
-              role="search"
-              className="flex items-center rounded-lg border border-sage bg-white overflow-hidden"
-            >
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search furniture..."
-                aria-label="Search products"
-                className="w-full bg-transparent px-3.5 py-2 text-sm text-navy placeholder:text-navy/50 focus:outline-none"
-              />
-              <button
-                type="submit"
-                aria-label="Search"
-                className="px-3.5 py-2 text-navy hover:text-brown cursor-pointer"
+          <div className="w-full border-t border-border py-2.5 md:hidden bg-surface">
+            <Container>
+              <form
+                onSubmit={handleSearchSubmit}
+                role="search"
+                className="flex items-center h-10 rounded-[2px] border border-border bg-white overflow-hidden"
               >
-                <FontAwesomeIcon icon={faMagnifyingGlass} className="h-4 w-4" />
-              </button>
-            </form>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search product..."
+                  aria-label="Search products"
+                  className="w-full h-full bg-transparent px-3 text-[12px] text-navy placeholder:text-muted focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  aria-label="Search"
+                  className="h-full px-3 text-navy cursor-pointer"
+                >
+                  <FontAwesomeIcon icon={faMagnifyingGlass} className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            </Container>
           </div>
-        </div>
+        </header>
 
-        {/* Desktop Main Navigation + 3-Level Mega Menu */}
+        {/* 3. Centered Sticky Menu Row & 3-Level Mega Menu */}
         <nav
           aria-label="Main navigation"
-          className="hidden lg:block border-b border-sage bg-white sticky top-0 z-30"
+          className={`hidden lg:block livora-outer border-b border-border sticky top-0 z-40 transition-shadow duration-150 ${
+            scrolled
+              ? 'bg-white/95 shadow-[0_2px_10px_rgba(0,0,0,0.08)]'
+              : 'bg-white'
+          }`}
           onMouseLeave={() => setActiveMegaId(null)}
         >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative">
-            <ul className="flex items-center justify-center gap-2">
-              <li>
-                <Link href="/" className={navLinkClass('/')}>
+          <Container className="relative">
+            <div className="flex items-center justify-center gap-12">
+              {scrolled && <Logo className="shrink-0 -translate-y-[3px]" />}
+              <ul className="flex items-center justify-center gap-6">
+              <li className="flex items-center" onMouseEnter={() => setActiveMegaId(null)}>
+                <Link
+                  href="/"
+                  onFocus={() => setActiveMegaId(null)}
+                  className={navLinkClass('/')}
+                >
                   Home
                 </Link>
               </li>
 
-              {/* Dynamic Categories with 3-Level Mega Menu */}
               {visibleNavCategories.map((category) => {
                 const hasChildren = category.subCategories?.length > 0;
                 const isOpen = activeMegaId === category._id;
+                const isCatPath = pathname.startsWith(`/categories/${category.slug}`);
 
                 return (
                   <li
                     key={category._id}
+                    className="flex items-center"
                     onMouseEnter={() => setActiveMegaId(hasChildren ? category._id : null)}
                   >
                     <Link
                       href={`/categories/${category.slug}`}
                       onFocus={() => setActiveMegaId(hasChildren ? category._id : null)}
-                      className={`px-3 py-4 text-xs font-semibold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 ${
-                        isOpen || pathname.startsWith(`/categories/${category.slug}`)
-                          ? 'text-brown'
-                          : 'text-navy hover:text-brown'
-                      }`}
+                      className={getNavItemClass(isOpen || isCatPath)}
                     >
                       <span>{category.name}</span>
                       {hasChildren && (
                         <FontAwesomeIcon
                           icon={faChevronDown}
-                          className={`h-2.5 w-2.5 transition-transform ${
+                          className={`h-2.5 w-2.5 transition-transform duration-150 ${
                             isOpen ? 'rotate-180' : ''
                           }`}
                         />
@@ -461,46 +433,52 @@ export default function Header() {
                 );
               })}
 
-              {/* All Categories Mega Menu trigger if > 5 categories or as catalog shortcut */}
               {categoryTree.length > 5 && (
-                <li onMouseEnter={() => setActiveMegaId('all-categories')}>
+                <li className="flex items-center" onMouseEnter={() => setActiveMegaId('all-categories')}>
                   <Link
-                    href="/products"
-                    className={`px-3 py-4 text-xs font-semibold uppercase tracking-wider transition-colors inline-flex items-center gap-1.5 ${
-                      activeMegaId === 'all-categories'
-                        ? 'text-brown'
-                        : 'text-navy hover:text-brown'
-                    }`}
+                    href="/categories"
+                    onFocus={() => setActiveMegaId('all-categories')}
+                    className={getNavItemClass(activeMegaId === 'all-categories')}
                   >
-                    <span>All Categories</span>
+                    <span>Categories</span>
                     <FontAwesomeIcon icon={faChevronDown} className="h-2.5 w-2.5" />
                   </Link>
                 </li>
               )}
 
-              <li>
-                <Link href="/about-us" className={navLinkClass('/about-us')}>
+              <li className="flex items-center" onMouseEnter={() => setActiveMegaId(null)}>
+                <Link
+                  href="/about-us"
+                  onFocus={() => setActiveMegaId(null)}
+                  className={navLinkClass('/about-us')}
+                >
                   About Us
                 </Link>
               </li>
-              <li>
+              <li className="flex items-center" onMouseEnter={() => setActiveMegaId(null)}>
                 <Link
                   href="/frequently-questions"
+                  onFocus={() => setActiveMegaId(null)}
                   className={navLinkClass('/frequently-questions')}
                 >
                   FAQ
                 </Link>
               </li>
-              <li>
-                <Link href="/contact-us" className={navLinkClass('/contact-us')}>
-                  Contact
+              <li className="flex items-center" onMouseEnter={() => setActiveMegaId(null)}>
+                <Link
+                  href="/contact-us"
+                  onFocus={() => setActiveMegaId(null)}
+                  className={navLinkClass('/contact-us')}
+                >
+                  Contact Us
                 </Link>
               </li>
             </ul>
+            </div>
 
-            {/* Mega Menu Dropdown Panel */}
+            {/* Mega Menu Dropdown */}
             {activeMegaId && (
-              <div className="absolute left-4 right-4 top-full z-40 rounded-b-xl border border-t-0 border-sage bg-white p-6 shadow-xl">
+              <div className="absolute left-4 right-4 md:left-3 md:right-3 top-full z-40 rounded-b-[2px] border border-t-0 border-border bg-white p-6 shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
                 {activeMegaId === 'all-categories' ? (
                   <div className="grid grid-cols-4 gap-6 max-h-[65vh] overflow-y-auto">
                     {categoryTree.map((cat) => (
@@ -508,7 +486,7 @@ export default function Header() {
                         <Link
                           href={`/categories/${cat.slug}`}
                           onClick={() => setActiveMegaId(null)}
-                          className="block font-serif text-sm font-bold text-navy hover:text-brown border-b border-sage/60 pb-1.5"
+                          className="block font-serif text-[14px] font-bold text-navy hover:underline border-b border-border pb-1.5"
                         >
                           {cat.name}
                         </Link>
@@ -518,18 +496,18 @@ export default function Header() {
                               <Link
                                 href={`/categories/${cat.slug}/${sub.slug}`}
                                 onClick={() => setActiveMegaId(null)}
-                                className="text-xs font-semibold text-navy/85 hover:text-brown"
+                                className="nav-link-hover inline-block text-[12px] font-medium text-navy hover:font-bold hover:underline"
                               >
                                 {sub.name}
                               </Link>
                               {sub.subSubCategories?.length > 0 && (
-                                <ul className="mt-1 pl-2.5 space-y-1 border-l border-sage">
+                                <ul className="mt-1 pl-3 space-y-1 border-l border-border">
                                   {sub.subSubCategories.map((subSub) => (
                                     <li key={subSub._id}>
                                       <Link
                                         href={`/categories/${cat.slug}/${sub.slug}/${subSub.slug}`}
                                         onClick={() => setActiveMegaId(null)}
-                                        className="text-xs text-navy/65 hover:text-brown"
+                                        className="nav-link-hover inline-block text-[12px] text-body hover:font-bold hover:text-navy"
                                       >
                                         {subSub.name}
                                       </Link>
@@ -553,45 +531,37 @@ export default function Header() {
                     }
                     return (
                       <div>
-                        <div className="mb-4 flex items-center justify-between border-b border-sage/70 pb-3">
-                          <div>
-                            <h3 className="font-serif text-lg font-bold text-navy">
-                              {activeCategory.name}
-                            </h3>
-                            {activeCategory.description && (
-                              <p className="text-xs text-navy/65 line-clamp-1">
-                                {activeCategory.description}
-                              </p>
-                            )}
-                          </div>
+                        <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
+                          <h3 className="font-serif text-[16px] font-bold text-navy">
+                            {activeCategory.name}
+                          </h3>
                           <Link
                             href={`/categories/${activeCategory.slug}`}
                             onClick={() => setActiveMegaId(null)}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-brown hover:text-navy transition-colors"
+                            className="nav-link-hover inline-block text-[12px] font-medium text-navy hover:font-bold hover:underline"
                           >
-                            <span>View All {activeCategory.name}</span>
-                            <FontAwesomeIcon icon={faChevronRight} className="h-2.5 w-2.5" />
+                            View all
                           </Link>
                         </div>
 
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-h-[60vh] overflow-y-auto">
+                        <div className="grid grid-cols-4 gap-6 max-h-[60vh] overflow-y-auto">
                           {activeCategory.subCategories.map((sub) => (
                             <div key={sub._id} className="space-y-2">
                               <Link
                                 href={`/categories/${activeCategory.slug}/${sub.slug}`}
                                 onClick={() => setActiveMegaId(null)}
-                                className="block font-serif text-sm font-bold text-navy hover:text-brown transition-colors"
+                                className="block font-serif text-[14px] font-bold text-navy hover:underline"
                               >
                                 {sub.name}
                               </Link>
                               {sub.subSubCategories?.length > 0 ? (
-                                <ul className="space-y-1.5">
+                                <ul className="space-y-1">
                                   {sub.subSubCategories.map((subSub) => (
                                     <li key={subSub._id}>
                                       <Link
                                         href={`/categories/${activeCategory.slug}/${sub.slug}/${subSub.slug}`}
                                         onClick={() => setActiveMegaId(null)}
-                                        className="text-xs text-navy/75 hover:text-brown transition-colors block py-0.5"
+                                        className="nav-link-hover inline-block text-[12px] text-body hover:font-bold hover:text-navy transition-colors duration-150 py-0.5"
                                       >
                                         {subSub.name}
                                       </Link>
@@ -599,8 +569,8 @@ export default function Header() {
                                   ))}
                                 </ul>
                               ) : (
-                                <p className="text-xs text-navy/50">
-                                  Explore {sub.name}
+                                <p className="text-[12px] text-muted">
+                                  View {sub.name}
                                 </p>
                               )}
                             </div>
@@ -612,11 +582,10 @@ export default function Header() {
                 )}
               </div>
             )}
-          </div>
+          </Container>
         </nav>
-      </header>
 
-      {/* Mobile Drawer with 3-Level Accordion Menu */}
+      {/* Mobile Drawer */}
       {mobileOpen && (
         <div
           className="fixed inset-0 z-50 flex lg:hidden"
@@ -625,51 +594,54 @@ export default function Header() {
           aria-label="Mobile navigation menu"
         >
           <div
-            className="fixed inset-0 bg-navy/55 backdrop-blur-xs"
+            className="fixed inset-0 bg-navy/40"
             onClick={() => setMobileOpen(false)}
           />
 
-          <aside className="relative z-10 flex h-full w-full max-w-xs flex-col bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-sage px-4 py-3.5 bg-cream-soft">
+          <aside
+            ref={mobileDrawerRef}
+            tabIndex={-1}
+            className="relative z-10 flex h-full w-full max-w-xs flex-col bg-white border-r border-border focus:outline-none"
+          >
+            <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
               <Logo />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close navigation menu"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-sage bg-white text-navy hover:text-brown cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-[2px] border border-border bg-white text-navy hover:border-navy cursor-pointer"
               >
                 <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
-              {/* Mobile Search */}
+            <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
               <form
                 onSubmit={handleSearchSubmit}
-                className="flex items-center rounded-lg border border-sage bg-cream-soft/50 overflow-hidden"
+                className="flex items-center h-10 rounded-[2px] border border-border bg-white overflow-hidden"
               >
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search products..."
-                  className="w-full bg-transparent px-3 py-2 text-sm text-navy placeholder:text-navy/50 focus:outline-none"
+                  placeholder="Search product..."
+                  aria-label="Search products"
+                  className="w-full h-full bg-transparent px-3 text-[12px] text-navy placeholder:text-muted focus:outline-none"
                 />
                 <button
                   type="submit"
                   aria-label="Search"
-                  className="px-3 py-2 text-navy hover:text-brown cursor-pointer"
+                  className="h-full px-3 text-navy cursor-pointer"
                 >
-                  <FontAwesomeIcon icon={faMagnifyingGlass} className="h-4 w-4" />
+                  <FontAwesomeIcon icon={faMagnifyingGlass} className="h-3.5 w-3.5" />
                 </button>
               </form>
 
-              {/* Main Links + 3-Level Accordion Categories */}
-              <nav aria-label="Mobile menu" className="divide-y divide-sage/60">
+              <nav aria-label="Mobile menu" className="divide-y divide-border">
                 <Link
                   href="/"
                   onClick={() => setMobileOpen(false)}
-                  className="block py-3 text-sm font-semibold text-navy hover:text-brown"
+                  className="block py-3 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:font-bold"
                 >
                   Home
                 </Link>
@@ -684,7 +656,7 @@ export default function Header() {
                         <Link
                           href={`/categories/${cat.slug}`}
                           onClick={() => setMobileOpen(false)}
-                          className="py-2.5 text-sm font-semibold text-navy hover:text-brown flex-1"
+                          className="py-2.5 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:font-bold flex-1"
                         >
                           {cat.name}
                         </Link>
@@ -697,11 +669,11 @@ export default function Header() {
                             }}
                             aria-expanded={isCatExpanded}
                             aria-label={`Toggle ${cat.name} subcategories`}
-                            className="p-2 text-navy/70 hover:text-brown cursor-pointer"
+                            className="h-10 w-10 flex items-center justify-center text-body hover:text-navy cursor-pointer"
                           >
                             <FontAwesomeIcon
                               icon={faChevronDown}
-                              className={`h-3 w-3 transition-transform ${
+                              className={`h-3 w-3 transition-transform duration-150 ${
                                 isCatExpanded ? 'rotate-180' : ''
                               }`}
                             />
@@ -710,7 +682,7 @@ export default function Header() {
                       </div>
 
                       {hasSubs && isCatExpanded && (
-                        <div className="mb-2 ml-3 border-l border-sage pl-3 space-y-1">
+                        <div className="mb-2 ml-3 border-l border-border pl-3 space-y-1">
                           {cat.subCategories.map((sub) => {
                             const hasSubSubs = sub.subSubCategories?.length > 0;
                             const isSubExpanded = expandedSubId === sub._id;
@@ -721,7 +693,7 @@ export default function Header() {
                                   <Link
                                     href={`/categories/${cat.slug}/${sub.slug}`}
                                     onClick={() => setMobileOpen(false)}
-                                    className="py-1.5 text-xs font-semibold text-navy/85 hover:text-brown flex-1"
+                                    className="py-1.5 text-[12px] font-medium text-navy hover:font-bold flex-1"
                                   >
                                     {sub.name}
                                   </Link>
@@ -733,11 +705,11 @@ export default function Header() {
                                       }
                                       aria-expanded={isSubExpanded}
                                       aria-label={`Toggle ${sub.name} items`}
-                                      className="p-1.5 text-navy/60 hover:text-brown cursor-pointer"
+                                      className="p-2 text-body hover:text-navy cursor-pointer"
                                     >
                                       <FontAwesomeIcon
                                         icon={faChevronDown}
-                                        className={`h-2.5 w-2.5 transition-transform ${
+                                        className={`h-2.5 w-2.5 transition-transform duration-150 ${
                                           isSubExpanded ? 'rotate-180' : ''
                                         }`}
                                       />
@@ -746,13 +718,13 @@ export default function Header() {
                                 </div>
 
                                 {hasSubSubs && isSubExpanded && (
-                                  <ul className="mb-1.5 ml-2.5 border-l border-sage/70 pl-2.5 space-y-1">
+                                  <ul className="mb-1.5 ml-2.5 border-l border-border pl-2.5 space-y-1">
                                     {sub.subSubCategories.map((subSub) => (
                                       <li key={subSub._id}>
                                         <Link
                                           href={`/categories/${cat.slug}/${sub.slug}/${subSub.slug}`}
                                           onClick={() => setMobileOpen(false)}
-                                          className="block py-1 text-xs text-navy/70 hover:text-brown"
+                                          className="block py-1 text-[12px] text-body hover:font-bold hover:text-navy"
                                         >
                                           {subSub.name}
                                         </Link>
@@ -772,77 +744,72 @@ export default function Header() {
                 <Link
                   href="/products"
                   onClick={() => setMobileOpen(false)}
-                  className="block py-3 text-sm font-semibold text-navy hover:text-brown"
+                  className="block py-3 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:font-bold"
                 >
                   All Products
                 </Link>
                 <Link
                   href="/about-us"
                   onClick={() => setMobileOpen(false)}
-                  className="block py-3 text-sm font-semibold text-navy hover:text-brown"
+                  className="block py-3 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:font-bold"
                 >
                   About Us
                 </Link>
                 <Link
                   href="/frequently-questions"
                   onClick={() => setMobileOpen(false)}
-                  className="block py-3 text-sm font-semibold text-navy hover:text-brown"
+                  className="block py-3 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:font-bold"
                 >
                   FAQ
                 </Link>
                 <Link
                   href="/contact-us"
                   onClick={() => setMobileOpen(false)}
-                  className="block py-3 text-sm font-semibold text-navy hover:text-brown"
+                  className="block py-3 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:font-bold"
                 >
-                  Contact
+                  Contact Us
                 </Link>
               </nav>
             </div>
 
-            {/* Mobile Drawer Footer */}
-            <div className="border-t border-sage bg-cream-soft/70 p-4 space-y-2.5 text-xs">
+            <div className="border-t border-border bg-surface p-4 space-y-2 text-[12px]">
               <div className="flex items-center justify-between">
                 <Link
                   href="/wishlist"
                   onClick={() => setMobileOpen(false)}
-                  className="inline-flex items-center gap-2 font-semibold text-navy hover:text-brown"
+                  className="font-medium text-navy hover:font-bold hover:underline"
                 >
-                  <FontAwesomeIcon icon={faHeart} className="h-3.5 w-3.5 text-brown" />
-                  <span>Wishlist ({wishlistCount})</span>
+                  Wishlist ({wishlistCount})
                 </Link>
                 {isAuthenticated ? (
                   <div className="flex items-center gap-3">
                     <Link
                       href="/my-dashboard"
                       onClick={() => setMobileOpen(false)}
-                      className="inline-flex items-center gap-1.5 font-semibold text-navy hover:text-brown"
+                      className="font-medium text-navy hover:font-bold hover:underline"
                     >
-                      <FontAwesomeIcon icon={faTableColumns} className="h-3.5 w-3.5" />
-                      <span>My Dashboard</span>
+                      Dashboard
                     </Link>
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="inline-flex items-center gap-1 font-semibold text-red-700 hover:text-red-800 cursor-pointer"
+                      className="text-body hover:font-bold hover:text-navy cursor-pointer"
                     >
-                      <FontAwesomeIcon icon={faRightFromBracket} className="h-3 w-3" />
-                      <span>Logout</span>
+                      Logout
                     </button>
                   </div>
                 ) : (
                   <Link
                     href="/login-register"
                     onClick={() => setMobileOpen(false)}
-                    className="inline-flex items-center gap-1.5 font-semibold text-navy hover:text-brown"
+                    className="font-medium text-navy hover:font-bold hover:underline"
                   >
-                    <FontAwesomeIcon icon={faUser} className="h-3.5 w-3.5" />
-                    <span>Login / Register</span>
+                    Login / Register
                   </Link>
                 )}
               </div>
-              <p className="text-navy/70">
-                {siteConfig.phone} • {siteConfig.email}
+              <p className="text-muted">
+                {siteConfig.phone} / {siteConfig.email}
               </p>
             </div>
           </aside>

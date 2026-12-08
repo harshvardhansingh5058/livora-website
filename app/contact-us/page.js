@@ -10,6 +10,9 @@ export const metadata = {
   title: 'Contact Us',
   description:
     'Get in touch with Livora by phone, email, or WhatsApp for furniture enquiries and studio directions.',
+  alternates: {
+    canonical: '/contact-us',
+  },
 };
 
 async function ContactContent() {

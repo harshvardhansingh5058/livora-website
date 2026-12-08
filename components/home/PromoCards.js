@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRight } from '@fortawesome/free-solid-svg-icons';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
+import Container from '@/components/ui/Container';
 
 export default function PromoCards({
   categories = [],
@@ -36,58 +35,59 @@ export default function PromoCards({
   const cards = [
     {
       title: 'Top Rated',
-      eyebrow: 'Design Creative',
+      subtitle: 'Highest rated customer picks',
       href: '/products?is_featured=true',
       bgImage: resolveBg(featuredProducts, 0),
     },
     {
       title: 'Bestselling Products',
-      eyebrow: 'Most Loved Pieces',
+      subtitle: 'Popular pieces across living and dining',
       href: '/products?is_best_selling=true',
       bgImage: resolveBg(bestSellingProducts, 1),
     },
     {
       title: 'Onsale Products',
-      eyebrow: 'Seasonal Savings',
+      subtitle: 'Selected furniture at reduced prices',
       href: '/products?is_on_sale=true',
       bgImage: resolveBg(onSaleProducts, 2),
     },
   ];
 
   return (
-    <section aria-label="Featured collections" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        {cards.map((card) => (
-          <Link
-            key={card.title}
-            href={card.href}
-            className="group relative aspect-[16/10] overflow-hidden rounded-xl border border-sage bg-navy shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-brown hover:shadow-lg"
-          >
-            <img
-              src={card.bgImage}
-              alt={card.title}
-              onError={(e) => {
-                e.currentTarget.src = PLACEHOLDER_IMAGE;
-              }}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-navy/90 via-navy/45 to-navy/15 transition-opacity group-hover:from-navy/95" />
-
-            <div className="absolute inset-0 flex flex-col justify-end p-6 text-white">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-cream">
-                {card.eyebrow}
-              </p>
-              <h2 className="mt-1 font-serif text-2xl font-bold text-white">
-                {card.title}
-              </h2>
-              <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-cream group-hover:translate-x-1 transition-transform">
-                <span>Explore</span>
-                <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
-              </span>
-            </div>
-          </Link>
-        ))}
-      </div>
+    <section
+      aria-label="Featured collections"
+      className="livora-outer py-10 md:py-16"
+    >
+      <Container>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {cards.map((card) => (
+            <Link
+              key={card.title}
+              href={card.href}
+              className="group relative block aspect-[16/10] overflow-hidden rounded-[2px] border border-border bg-surface"
+            >
+              <img
+                src={card.bgImage}
+                alt={card.title}
+                loading="lazy"
+                onError={(e) => {
+                  e.currentTarget.src = PLACEHOLDER_IMAGE;
+                }}
+                className="h-full w-full object-cover transition-opacity duration-150 group-hover:opacity-90"
+              />
+              <div className="absolute inset-0 bg-navy/45" />
+              <div className="absolute top-5 left-5 right-5 text-left">
+                <p className="text-[11px] font-normal text-white/90">
+                  {card.subtitle}
+                </p>
+                <h2 className="mt-1 font-serif text-[20px] font-bold leading-[1.2] text-white">
+                  {card.title}
+                </h2>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </Container>
     </section>
   );
 }

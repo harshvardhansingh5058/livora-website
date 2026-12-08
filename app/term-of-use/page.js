@@ -1,84 +1,83 @@
 import Link from 'next/link';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Container from '@/components/ui/Container';
 
 export const metadata = {
   title: 'Terms of Use',
-  description:
-    'Review the terms governing your use of the Livora furniture catalogue and customer account.',
+  description: 'Terms governing the use of the Livora furniture catalogue and account.',
+  alternates: {
+    canonical: '/term-of-use',
+  },
 };
 
 const SECTIONS = [
   {
-    title: '1. Catalogue Information & Pricing',
-    body: 'Livora operates as a curated furniture showcase and product catalogue. Prices displayed in Indian Rupees (Rs.), material specifications, dimensions, and stock indicators are maintained to reflect current studio offerings and may be updated without prior notice.',
+    title: '1. Catalogue and Pricing',
+    body: 'Livora operates as an online furniture catalogue. Listed prices in Indian Rupees (Rs.), material details, dimensions, and stock status may be updated without notice.',
   },
   {
-    title: '2. Product Enquiries & Availability',
-    body: 'Using the Enquire button on any product detail page allows you to contact our team directly regarding finish availability, delivery timelines, and custom orders. Placing an item in your wishlist saves it for reference and does not reserve stock.',
+    title: '2. Product Enquiries',
+    body: 'The Enquire button on product pages opens email or WhatsApp to contact our team regarding stock, finishes, and delivery timelines. Adding items to your wishlist does not reserve stock.',
   },
   {
     title: '3. Customer Accounts',
-    body: 'You are responsible for keeping your login credentials confidential and ensuring that profile and address details you provide are accurate. Accounts found in violation of acceptable use may be suspended.',
+    body: 'You are responsible for keeping your password private and keeping your profile and address information accurate.',
   },
   {
     title: '4. Intellectual Property',
-    body: 'All Livora branding, photography, product copy, and site design elements remain the property of Livora and respective partner makers and may not be reproduced commercially without permission.',
+    body: 'Livora branding, product images, and written content belong to Livora and partner makers and may not be reused commercially without permission.',
   },
   {
-    title: '5. Updates to These Terms',
-    body: 'We may revise these Terms of Use periodically to reflect updates to our catalogue or policies. Continued use of the website constitutes acceptance of the current terms.',
+    title: '5. Updates',
+    body: 'These Terms of Use may be updated as the catalogue changes.',
   },
 ];
 
 export default function TermsOfUsePage() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-8">
-      <Breadcrumb items={[{ label: 'Terms of Use' }]} />
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-6">
+        <Breadcrumb items={[{ label: 'Terms of Use' }]} />
 
-      <article className="rounded-2xl border border-sage bg-white p-7 sm:p-10 shadow-xs space-y-8">
-        <header className="border-b border-sage pb-6 space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brown">
-            Legal &amp; Terms
-          </p>
-          <h1 className="font-serif text-3xl font-bold text-navy sm:text-4xl">
+      <article className="max-w-[760px] rounded-[2px] border border-border bg-white p-6 md:p-8 space-y-6 text-left">
+        <header className="border-b border-border pb-5 space-y-2">
+          <h1 className="font-serif text-[24px] md:text-[26px] font-bold text-navy leading-[1.2]">
             Terms of Use
           </h1>
-          <p className="text-sm text-navy/65">
-            Guidelines for browsing and using the Livora furniture catalogue.
+          <p className="text-[13px] text-muted">
+            Terms for browsing and using the Livora website.
           </p>
         </header>
 
         <div className="space-y-6">
           {SECTIONS.map((section) => (
-            <section key={section.title} className="space-y-2">
-              <h2 className="font-serif text-xl font-bold text-navy">
+            <section key={section.title} className="space-y-1.5">
+              <h2 className="font-serif text-[16px] font-bold text-navy">
                 {section.title}
               </h2>
-              <p className="text-sm sm:text-base text-navy/80 leading-relaxed">
+              <p className="text-[14px] text-body leading-[1.5]">
                 {section.body}
               </p>
             </section>
           ))}
         </div>
 
-        <footer className="border-t border-sage/70 pt-6 text-sm text-navy/75">
-          Questions about our policies? Visit{' '}
+        <footer className="border-t border-border pt-5 text-[13px] text-body">
+          See also{' '}
           <Link
             href="/frequently-questions"
-            className="font-semibold text-brown hover:text-navy underline underline-offset-2"
+            className="font-medium text-navy hover:underline"
           >
             Frequently Asked Questions
           </Link>{' '}
-          or{' '}
-          <Link
-            href="/contact-us"
-            className="font-semibold text-brown hover:text-navy underline underline-offset-2"
-          >
+          and{' '}
+          <Link href="/contact-us" className="font-medium text-navy hover:underline">
             Contact Us
           </Link>
           .
         </footer>
       </article>
-    </div>
+      </Container>
+    </section>
   );
 }

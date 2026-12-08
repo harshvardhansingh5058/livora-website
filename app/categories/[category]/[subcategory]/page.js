@@ -10,6 +10,7 @@ import {
   verifyHierarchy,
 } from '@/lib/catalogApi';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Container from '@/components/ui/Container';
 import CollectionBanner from '@/components/catalog/CollectionBanner';
 import ProductsClient from '@/components/products/ProductsClient';
 import ProductsPageSkeleton from '@/components/products/ProductsPageSkeleton';
@@ -32,12 +33,15 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  const description = `Explore ${subCategory.name} under ${category.name} in Livora's furniture catalogue.`;
+  const description = `Browse ${subCategory.name} under ${category.name} at Livora.`;
   const ogImage = subCategory.image ? imageUrl(baseUrl, subCategory.image) : '';
 
   return {
     title: `${subCategory.name} — ${category.name}`,
     description,
+    alternates: {
+      canonical: `/categories/${categorySlug}/${subCategorySlug}`,
+    },
     openGraph: {
       title: subCategory.name,
       description,
@@ -76,56 +80,58 @@ export default async function SubCategoryPage({ params, searchParams }) {
   const bannerBaseUrl = subCategory.image ? subBaseUrl : catBaseUrl;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-8">
-      <Breadcrumb
-        items={[
-          { label: 'Categories', href: '/categories' },
-          { label: category.name, href: `/categories/${category.slug}` },
-          { label: subCategory.name },
-        ]}
-      />
-
-      <CollectionBanner
-        eyebrow={category.name}
-        title={subCategory.name}
-        image={bannerImage}
-        baseUrl={bannerBaseUrl}
-      />
-
-      {subSubCategories.length > 0 && (
-        <section aria-label="Sub-subcategories" className="space-y-3">
-          <h2 className="font-serif text-lg font-bold text-navy">
-            Browse {subCategory.name} Types
-          </h2>
-          <div className="flex flex-wrap gap-2.5">
-            {subSubCategories.map((subSub) => (
-              <Link
-                key={subSub._id}
-                href={`/categories/${category.slug}/${subCategory.slug}/${subSub.slug}`}
-                className="inline-flex items-center rounded-full border border-sage bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-navy hover:border-brown hover:bg-cream-soft hover:text-brown transition-colors"
-              >
-                {subSub.name}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <Suspense fallback={<ProductsPageSkeleton />}>
-        <ProductsClient
-          initialProducts={productBundle.initialProducts}
-          initialBaseUrl={productBundle.initialBaseUrl}
-          initialPaginate={productBundle.initialPaginate}
-          initialError={productBundle.initialError}
-          initialFilterData={productBundle.initialFilterData}
-          lockedScope={lockedScope}
-          basePath={`/categories/${category.slug}/${subCategory.slug}`}
-          hideChrome
-          manageDocumentTitle={false}
-          emptyTitle="No products in this category yet"
-          emptyDescription="Explore other sub-categories or view the full Livora collection."
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-8">
+        <Breadcrumb
+          items={[
+            { label: 'Categories', href: '/categories' },
+            { label: category.name, href: `/categories/${category.slug}` },
+            { label: subCategory.name },
+          ]}
         />
-      </Suspense>
-    </div>
+
+        <CollectionBanner
+          eyebrow={category.name}
+          title={subCategory.name}
+          image={bannerImage}
+          baseUrl={bannerBaseUrl}
+        />
+
+        {subSubCategories.length > 0 && (
+          <section aria-label="Sub-subcategories" className="space-y-3 text-left">
+            <h2 className="font-serif text-[16px] font-bold text-navy">
+              {subCategory.name}
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {subSubCategories.map((subSub) => (
+                <Link
+                  key={subSub._id}
+                  href={`/categories/${category.slug}/${subCategory.slug}/${subSub.slug}`}
+                  className="inline-flex items-center rounded-[2px] border border-navy bg-white px-4 py-2 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:bg-navy hover:text-white transition-colors duration-150"
+                >
+                  {subSub.name}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <Suspense fallback={<ProductsPageSkeleton />}>
+          <ProductsClient
+            initialProducts={productBundle.initialProducts}
+            initialBaseUrl={productBundle.initialBaseUrl}
+            initialPaginate={productBundle.initialPaginate}
+            initialError={productBundle.initialError}
+            initialFilterData={productBundle.initialFilterData}
+            lockedScope={lockedScope}
+            basePath={`/categories/${category.slug}/${subCategory.slug}`}
+            hideChrome
+            manageDocumentTitle={false}
+            emptyTitle="No products in this category yet"
+            emptyDescription="View other subcategories or browse all products."
+          />
+        </Suspense>
+      </Container>
+    </section>
   );
 }

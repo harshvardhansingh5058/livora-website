@@ -2,8 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRight } from '@fortawesome/free-solid-svg-icons';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
 
 export default function CatalogCard({
@@ -20,37 +18,34 @@ export default function CatalogCard({
   return (
     <Link
       href={href}
-      className="group flex flex-col overflow-hidden rounded-xl border border-sage bg-white shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-brown hover:shadow-md"
+      className="group flex flex-col overflow-hidden rounded-[2px] border border-border bg-white"
     >
-      <div className="aspect-[4/3] w-full overflow-hidden bg-cream-soft flex items-center justify-center">
+      <div className="aspect-[4/3] w-full overflow-hidden bg-surface flex items-center justify-center">
         <img
           src={resolved}
           alt={name || 'Collection'}
+          loading="lazy"
           onError={() => setImgError(true)}
-          className={`h-full w-full transition-transform duration-500 group-hover:scale-105 ${
-            imageFit === 'contain' ? 'object-contain p-5' : 'object-cover'
+          className={`h-full w-full transition-opacity duration-150 group-hover:opacity-90 ${
+            imageFit === 'contain' ? 'object-contain p-5 bg-white' : 'object-cover'
           }`}
         />
       </div>
 
-      <div className="flex flex-1 flex-col justify-between p-4 text-center">
+      <div className="flex flex-1 flex-col justify-between p-4 text-left border-t border-border">
         <div>
-          <h2 className="font-serif text-lg font-bold text-navy group-hover:text-brown transition-colors">
+          <h2 className="font-serif text-[16px] font-bold text-navy group-hover:underline">
             {name}
           </h2>
           {description && (
-            <p className="mt-1 text-xs text-navy/70 line-clamp-2">
+            <p className="mt-1 text-[13px] text-body line-clamp-2">
               {description}
             </p>
           )}
         </div>
 
-        <span className="mt-3 inline-flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-brown">
-          <span>Explore</span>
-          <FontAwesomeIcon
-            icon={faArrowRight}
-            className="h-3 w-3 transition-transform group-hover:translate-x-1"
-          />
+        <span className="mt-3 text-[13px] font-medium text-navy">
+          View all
         </span>
       </div>
     </Link>

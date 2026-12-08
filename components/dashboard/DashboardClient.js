@@ -4,20 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faCamera,
-  faEye,
-  faEyeSlash,
-  faHeart,
-  faKey,
-  faLocationDot,
-  faPlus,
-  faRightFromBracket,
-  faSpinner,
-  faTrash,
-  faUser,
-  faXmark,
-} from '@fortawesome/free-solid-svg-icons';
+import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { useToast } from '@/components/ui/Toast';
@@ -25,6 +12,7 @@ import api, { getApiErrorMessage } from '@/lib/api';
 import { imageUrl } from '@/lib/image';
 import { STRONG_PASSWORD_REGEX } from '@/lib/password';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Container from '@/components/ui/Container';
 import { Skeleton } from '@/components/ui/Skeleton';
 import PasswordStrengthHint from '@/components/auth/PasswordStrengthHint';
 
@@ -32,14 +20,16 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function DashboardSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-      <Skeleton className="h-5 w-48" />
-      <Skeleton className="h-10 w-64" />
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-        <Skeleton className="h-80 lg:col-span-3 rounded-2xl" />
-        <Skeleton className="h-[460px] lg:col-span-9 rounded-2xl" />
-      </div>
-    </div>
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-6">
+        <Skeleton className="h-5 w-48" />
+        <Skeleton className="h-10 w-64" />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <Skeleton className="h-72 lg:col-span-3" />
+          <Skeleton className="h-[440px] lg:col-span-9" />
+        </div>
+      </Container>
+    </section>
   );
 }
 
@@ -58,7 +48,6 @@ export default function DashboardClient() {
 
   const [activeSection, setActiveSection] = useState('profile');
 
-  // Profile Form State
   const [profileForm, setProfileForm] = useState({
     name: '',
     email: '',
@@ -72,7 +61,6 @@ export default function DashboardClient() {
   const [profileServerError, setProfileServerError] = useState('');
   const [profileSaving, setProfileSaving] = useState(false);
 
-  // Password Form State
   const [pwForm, setPwForm] = useState({
     currentPassword: '',
     newPassword: '',
@@ -87,14 +75,12 @@ export default function DashboardClient() {
   const [pwServerError, setPwServerError] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
 
-  // Protect route
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       router.replace('/login-register?redirect=/my-dashboard');
     }
   }, [authLoading, isAuthenticated, router]);
 
-  // Sync user data into form when loaded/updated
   useEffect(() => {
     if (!user) return;
     setProfileForm({
@@ -310,7 +296,7 @@ export default function DashboardClient() {
 
   const handleLogout = () => {
     logout();
-    showToast('Logged out successfully', 'info');
+    showToast('Logged out', 'info');
     router.push('/');
   };
 
@@ -323,23 +309,21 @@ export default function DashboardClient() {
   const displayAvatar = avatarPreview || savedAvatarSrc;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-6">
-      <Breadcrumb items={[{ label: 'My Dashboard' }]} />
+    <section className="livora-outer py-10 md:py-16">
+      <Container className="space-y-6">
+        <Breadcrumb items={[{ label: 'My Dashboard' }]} />
 
-      <div className="border-b border-sage pb-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brown">
-          Account
-        </p>
-        <h1 className="mt-1 font-serif text-3xl font-bold text-navy sm:text-4xl">
+      <div className="border-b border-border pb-4 text-left">
+        <h1 className="font-serif text-[24px] md:text-[26px] font-bold text-navy leading-[1.2]">
           My Dashboard
         </h1>
       </div>
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
-        {/* Sidebar */}
-        <aside className="lg:col-span-3 rounded-2xl border border-sage bg-white shadow-xs overflow-hidden">
-          <div className="bg-navy text-white p-5 flex items-center gap-3.5">
-            <div className="h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-cream/50 bg-navy-light flex items-center justify-center">
+        {/* Left Vertical Menu */}
+        <aside className="lg:col-span-3 rounded-[2px] border border-border bg-white overflow-hidden">
+          <div className="border-b border-border p-4 flex items-center gap-3 text-left">
+            <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-border bg-navy text-white flex items-center justify-center">
               {displayAvatar ? (
                 <img
                   src={displayAvatar}
@@ -348,42 +332,38 @@ export default function DashboardClient() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <span className="font-serif text-lg font-bold text-cream">
+                <span className="text-[14px] font-bold text-white">
                   {userInitials}
                 </span>
               )}
             </div>
             <div className="min-w-0">
-              <p className="font-serif text-base font-bold text-white truncate">
+              <p className="text-[14px] font-bold text-navy truncate">
                 {user?.name}
               </p>
-              <p className="text-xs text-white/75 truncate">{user?.email}</p>
+              <p className="text-[12px] text-muted truncate">{user?.email}</p>
             </div>
           </div>
 
-          <nav aria-label="Dashboard navigation" className="p-2.5 space-y-1">
+          <nav aria-label="Dashboard navigation" className="py-2 text-left">
             <button
               type="button"
               onClick={() => setActiveSection('profile')}
-              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${
+              className={`flex w-full h-11 items-center border-l-2 px-4 text-[13px] transition-colors duration-150 cursor-pointer ${
                 activeSection === 'profile'
-                  ? 'bg-cream text-navy'
-                  : 'text-navy/80 hover:bg-cream-soft hover:text-brown'
+                  ? 'border-navy font-bold text-navy'
+                  : 'border-transparent font-medium text-body hover:text-navy'
               }`}
             >
-              <FontAwesomeIcon icon={faUser} className="h-4 w-4 text-brown" />
-              <span>Profile</span>
+              Profile
             </button>
 
             <Link
               href="/wishlist"
-              className="flex w-full items-center justify-between rounded-xl px-4 py-3 text-sm font-semibold text-navy/80 hover:bg-cream-soft hover:text-brown transition-colors"
+              className="flex w-full h-11 items-center justify-between border-l-2 border-transparent px-4 text-[13px] font-medium text-body hover:text-navy transition-colors duration-150"
             >
-              <span className="inline-flex items-center gap-3">
-                <FontAwesomeIcon icon={faHeart} className="h-4 w-4 text-brown" />
-                <span>Wishlist</span>
-              </span>
-              <span className="rounded-full bg-cream px-2 py-0.5 text-xs font-bold text-navy">
+              <span>Wishlist</span>
+              <span className="text-[12px] font-bold text-navy">
                 {wishlistCount}
               </span>
             </Link>
@@ -391,54 +371,52 @@ export default function DashboardClient() {
             <button
               type="button"
               onClick={() => setActiveSection('password')}
-              className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors cursor-pointer ${
+              className={`flex w-full h-11 items-center border-l-2 px-4 text-[13px] transition-colors duration-150 cursor-pointer ${
                 activeSection === 'password'
-                  ? 'bg-cream text-navy'
-                  : 'text-navy/80 hover:bg-cream-soft hover:text-brown'
+                  ? 'border-navy font-bold text-navy'
+                  : 'border-transparent font-medium text-body hover:text-navy'
               }`}
             >
-              <FontAwesomeIcon icon={faKey} className="h-4 w-4 text-brown" />
-              <span>Change Password</span>
+              Change Password
             </button>
 
-            <div className="my-1 border-t border-sage/60" />
+            <div className="my-1 border-t border-border" />
 
             <button
               type="button"
               onClick={handleLogout}
-              className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+              className="flex w-full h-11 items-center border-l-2 border-transparent px-4 text-[13px] font-medium text-body hover:text-navy transition-colors duration-150 cursor-pointer"
             >
-              <FontAwesomeIcon icon={faRightFromBracket} className="h-4 w-4" />
-              <span>Logout</span>
+              Logout
             </button>
           </nav>
         </aside>
 
         {/* Main Panel */}
-        <section className="lg:col-span-9 rounded-2xl border border-sage bg-white p-6 sm:p-8 shadow-xs">
+        <section className="lg:col-span-9 rounded-[2px] border border-border bg-white p-6 md:p-8 text-left">
           {activeSection === 'profile' ? (
-            <form onSubmit={handleProfileSubmit} noValidate className="space-y-7">
+            <form onSubmit={handleProfileSubmit} noValidate className="space-y-6">
               <div>
-                <h2 className="font-serif text-2xl font-bold text-navy">
+                <h2 className="font-serif text-[20px] font-bold text-navy">
                   Profile Details
                 </h2>
-                <p className="mt-1 text-sm text-navy/70">
-                  Keep your personal contact details and saved addresses up to date.
+                <p className="mt-1 text-[13px] text-muted">
+                  Update your name, contact details, and saved addresses.
                 </p>
               </div>
 
               {profileServerError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                  className="rounded-[2px] border border-navy bg-surface px-4 py-3 text-[13px] font-medium text-navy"
                 >
                   {profileServerError}
                 </div>
               )}
 
-              {/* Avatar Upload */}
-              <div className="flex flex-wrap items-center gap-5 rounded-xl border border-sage/70 bg-cream-soft/50 p-4">
-                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full border-2 border-sage bg-navy text-cream flex items-center justify-center">
+              {/* Avatar */}
+              <div className="flex flex-wrap items-center gap-4 rounded-[2px] border border-border bg-surface p-4">
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full border border-border bg-navy text-white flex items-center justify-center">
                   {displayAvatar ? (
                     <img
                       src={displayAvatar}
@@ -447,16 +425,15 @@ export default function DashboardClient() {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    <span className="font-serif text-2xl font-bold">
+                    <span className="text-[18px] font-bold">
                       {userInitials}
                     </span>
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <label className="inline-flex items-center gap-2 rounded-lg border border-navy bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-navy hover:bg-navy hover:text-white transition-colors cursor-pointer">
-                      <FontAwesomeIcon icon={faCamera} className="h-3.5 w-3.5" />
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex h-10 items-center rounded-[2px] border border-navy bg-white px-4 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:bg-navy hover:text-white transition-colors duration-150 cursor-pointer">
                       <span>{displayAvatar ? 'Change Avatar' : 'Upload Avatar'}</span>
                       <input
                         type="file"
@@ -469,30 +446,31 @@ export default function DashboardClient() {
                       <button
                         type="button"
                         onClick={cancelPendingAvatar}
-                        className="inline-flex items-center gap-1 rounded-lg border border-sage bg-white px-3 py-2 text-xs font-medium text-red-700 hover:border-red-300 cursor-pointer"
+                        className="h-10 rounded-[2px] border border-border bg-white px-3 text-[12px] font-medium text-navy hover:border-navy cursor-pointer"
                       >
-                        <FontAwesomeIcon icon={faXmark} className="h-3 w-3" />
-                        <span>Cancel Selection</span>
+                        Cancel
                       </button>
                     )}
                   </div>
-                  <p className="text-xs text-navy/60">
+                  <p className="text-[12px] text-muted">
                     JPG, PNG, or WEBP up to 5 MB.
                   </p>
                   {profileErrors.avatar && (
-                    <p className="text-xs text-red-700">{profileErrors.avatar}</p>
+                    <p className="text-[12px] font-medium text-navy">
+                      {profileErrors.avatar}
+                    </p>
                   )}
                 </div>
               </div>
 
-              {/* Basic Fields */}
+              {/* Fields */}
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 <div className="space-y-1.5 sm:col-span-2">
                   <label
                     htmlFor="profile-name"
-                    className="block text-xs font-semibold uppercase tracking-wider text-navy"
+                    className="block text-[13px] font-medium text-navy"
                   >
-                    Full Name <span className="text-red-600">*</span>
+                    Full Name
                   </label>
                   <input
                     id="profile-name"
@@ -504,23 +482,25 @@ export default function DashboardClient() {
                         setProfileErrors((prev) => ({ ...prev, name: '' }));
                       }
                     }}
-                    className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-navy focus:outline-none ${
+                    className={`h-11 w-full rounded-[2px] border bg-white px-3.5 text-[14px] text-navy focus:outline-none ${
                       profileErrors.name
-                        ? 'border-red-500 bg-red-50/40'
-                        : 'border-sage bg-cream-soft/30 focus:border-brown focus:bg-white'
+                        ? 'border-navy'
+                        : 'border-border focus:border-navy'
                     }`}
                   />
                   {profileErrors.name && (
-                    <p className="text-xs text-red-700">{profileErrors.name}</p>
+                    <p className="text-[12px] font-medium text-navy">
+                      {profileErrors.name}
+                    </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
                   <label
                     htmlFor="profile-email"
-                    className="block text-xs font-semibold uppercase tracking-wider text-navy"
+                    className="block text-[13px] font-medium text-navy"
                   >
-                    Email Address <span className="text-red-600">*</span>
+                    Email Address
                   </label>
                   <input
                     id="profile-email"
@@ -532,21 +512,23 @@ export default function DashboardClient() {
                         setProfileErrors((prev) => ({ ...prev, email: '' }));
                       }
                     }}
-                    className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-navy focus:outline-none ${
+                    className={`h-11 w-full rounded-[2px] border bg-white px-3.5 text-[14px] text-navy focus:outline-none ${
                       profileErrors.email
-                        ? 'border-red-500 bg-red-50/40'
-                        : 'border-sage bg-cream-soft/30 focus:border-brown focus:bg-white'
+                        ? 'border-navy'
+                        : 'border-border focus:border-navy'
                     }`}
                   />
                   {profileErrors.email && (
-                    <p className="text-xs text-red-700">{profileErrors.email}</p>
+                    <p className="text-[12px] font-medium text-navy">
+                      {profileErrors.email}
+                    </p>
                   )}
                 </div>
 
                 <div className="space-y-1.5">
                   <label
                     htmlFor="profile-phone"
-                    className="block text-xs font-semibold uppercase tracking-wider text-navy"
+                    className="block text-[13px] font-medium text-navy"
                   >
                     Phone Number
                   </label>
@@ -558,59 +540,53 @@ export default function DashboardClient() {
                       setProfileForm((prev) => ({ ...prev, phone: e.target.value }))
                     }
                     placeholder="+91 98765 43210"
-                    className="w-full rounded-lg border border-sage bg-cream-soft/30 px-3.5 py-2.5 text-sm text-navy placeholder:text-navy/40 focus:border-brown focus:bg-white focus:outline-none"
+                    className="h-11 w-full rounded-[2px] border border-border bg-white px-3.5 text-[14px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
                   />
                 </div>
               </div>
 
               {/* Addresses */}
-              <div className="space-y-4 border-t border-sage/70 pt-6">
+              <div className="space-y-4 border-t border-border pt-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="font-serif text-lg font-bold text-navy flex items-center gap-2">
-                      <FontAwesomeIcon
-                        icon={faLocationDot}
-                        className="h-4 w-4 text-brown"
-                      />
-                      <span>Saved Addresses</span>
+                    <h3 className="font-serif text-[16px] font-bold text-navy">
+                      Saved Addresses
                     </h3>
-                    <p className="text-xs text-navy/65">
-                      Add or manage delivery addresses on your profile.
+                    <p className="text-[13px] text-muted">
+                      Add or edit addresses on your account.
                     </p>
                   </div>
 
                   <button
                     type="button"
                     onClick={addAddress}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-navy bg-white px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-navy hover:bg-navy hover:text-white transition-colors cursor-pointer"
+                    className="h-10 rounded-[2px] border border-navy bg-white px-4 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:bg-navy hover:text-white transition-colors duration-150 cursor-pointer"
                   >
-                    <FontAwesomeIcon icon={faPlus} className="h-3 w-3" />
-                    <span>Add Address</span>
+                    Add Address
                   </button>
                 </div>
 
                 {addresses.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-sage bg-cream-soft/40 p-5 text-center text-sm text-navy/65">
-                    No addresses saved yet. Click &ldquo;Add Address&rdquo; to add one.
+                  <p className="rounded-[2px] border border-border bg-surface p-4 text-[13px] text-muted">
+                    No addresses saved yet.
                   </p>
                 ) : (
                   <div className="space-y-4">
                     {addresses.map((addr, idx) => (
                       <div
                         key={idx}
-                        className="rounded-xl border border-sage bg-cream-soft/35 p-4 space-y-3"
+                        className="rounded-[2px] border border-border bg-surface p-4 space-y-3"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold uppercase tracking-wider text-brown">
-                            Address #{idx + 1}
+                          <span className="text-[12px] font-medium uppercase tracking-[0.5px] text-muted">
+                            Address {idx + 1}
                           </span>
                           <button
                             type="button"
                             onClick={() => removeAddress(idx)}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-red-700 hover:underline cursor-pointer"
+                            className="text-[13px] font-medium text-navy hover:underline cursor-pointer"
                           >
-                            <FontAwesomeIcon icon={faTrash} className="h-3 w-3" />
-                            <span>Remove</span>
+                            Remove
                           </button>
                         </div>
 
@@ -622,9 +598,9 @@ export default function DashboardClient() {
                               onChange={(e) =>
                                 updateAddressField(idx, 'line1', e.target.value)
                               }
-                              placeholder="Address Line (House / Street / Area)"
+                              placeholder="House / Street / Area"
                               aria-label={`Address ${idx + 1} line 1`}
-                              className="w-full rounded-lg border border-sage bg-white px-3 py-2 text-sm text-navy placeholder:text-navy/40 focus:border-brown focus:outline-none"
+                              className="h-11 w-full rounded-[2px] border border-border bg-white px-3.5 text-[14px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
                             />
                           </div>
                           <input
@@ -635,7 +611,7 @@ export default function DashboardClient() {
                             }
                             placeholder="City"
                             aria-label={`Address ${idx + 1} city`}
-                            className="w-full rounded-lg border border-sage bg-white px-3 py-2 text-sm text-navy placeholder:text-navy/40 focus:border-brown focus:outline-none"
+                            className="h-11 w-full rounded-[2px] border border-border bg-white px-3.5 text-[14px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
                           />
                           <div className="grid grid-cols-2 gap-3">
                             <input
@@ -646,7 +622,7 @@ export default function DashboardClient() {
                               }
                               placeholder="State"
                               aria-label={`Address ${idx + 1} state`}
-                              className="w-full rounded-lg border border-sage bg-white px-3 py-2 text-sm text-navy placeholder:text-navy/40 focus:border-brown focus:outline-none"
+                              className="h-11 w-full rounded-[2px] border border-border bg-white px-3.5 text-[14px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
                             />
                             <input
                               type="text"
@@ -656,7 +632,7 @@ export default function DashboardClient() {
                               }
                               placeholder="Pincode"
                               aria-label={`Address ${idx + 1} pincode`}
-                              className="w-full rounded-lg border border-sage bg-white px-3 py-2 text-sm text-navy placeholder:text-navy/40 focus:border-brown focus:outline-none"
+                              className="h-11 w-full rounded-[2px] border border-border bg-white px-3.5 text-[14px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
                             />
                           </div>
                         </div>
@@ -670,12 +646,9 @@ export default function DashboardClient() {
                 <button
                   type="submit"
                   disabled={profileSaving}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-7 py-3 text-sm font-semibold uppercase tracking-wider text-white hover:bg-brown transition-colors disabled:opacity-60 cursor-pointer"
+                  className="h-11 inline-flex items-center justify-center rounded-[2px] bg-navy px-7 text-[12px] font-medium uppercase tracking-[0.5px] text-white hover:bg-navy-hover transition-colors duration-150 disabled:opacity-60 cursor-pointer"
                 >
-                  {profileSaving && (
-                    <FontAwesomeIcon icon={faSpinner} className="h-4 w-4 animate-spin" />
-                  )}
-                  <span>{profileSaving ? 'Saving...' : 'Save Changes'}</span>
+                  {profileSaving ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>
@@ -686,18 +659,18 @@ export default function DashboardClient() {
               className="max-w-lg space-y-5"
             >
               <div>
-                <h2 className="font-serif text-2xl font-bold text-navy">
+                <h2 className="font-serif text-[20px] font-bold text-navy">
                   Change Password
                 </h2>
-                <p className="mt-1 text-sm text-navy/70">
-                  Update your password to keep your Livora account secure.
+                <p className="mt-1 text-[13px] text-muted">
+                  Update your account password.
                 </p>
               </div>
 
               {pwServerError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                  className="rounded-[2px] border border-navy bg-surface px-4 py-3 text-[13px] font-medium text-navy"
                 >
                   {pwServerError}
                 </div>
@@ -706,9 +679,9 @@ export default function DashboardClient() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="current-password"
-                  className="block text-xs font-semibold uppercase tracking-wider text-navy"
+                  className="block text-[13px] font-medium text-navy"
                 >
-                  Current Password <span className="text-red-600">*</span>
+                  Current Password
                 </label>
                 <div className="relative">
                   <input
@@ -725,10 +698,10 @@ export default function DashboardClient() {
                         setPwErrors((prev) => ({ ...prev, currentPassword: '' }));
                       }
                     }}
-                    className={`w-full rounded-lg border px-3.5 py-2.5 pr-11 text-sm text-navy focus:outline-none ${
+                    className={`h-11 w-full rounded-[2px] border bg-white px-3.5 pr-11 text-[14px] text-navy focus:outline-none ${
                       pwErrors.currentPassword
-                        ? 'border-red-500 bg-red-50/40'
-                        : 'border-sage bg-cream-soft/30 focus:border-brown focus:bg-white'
+                        ? 'border-navy'
+                        : 'border-border focus:border-navy'
                     }`}
                   />
                   <button
@@ -741,7 +714,7 @@ export default function DashboardClient() {
                         ? 'Hide current password'
                         : 'Show current password'
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-navy/55 hover:text-brown cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-navy cursor-pointer"
                   >
                     <FontAwesomeIcon
                       icon={pwVisibility.current ? faEyeSlash : faEye}
@@ -750,16 +723,18 @@ export default function DashboardClient() {
                   </button>
                 </div>
                 {pwErrors.currentPassword && (
-                  <p className="text-xs text-red-700">{pwErrors.currentPassword}</p>
+                  <p className="text-[12px] font-medium text-navy">
+                    {pwErrors.currentPassword}
+                  </p>
                 )}
               </div>
 
               <div className="space-y-1.5">
                 <label
                   htmlFor="new-password"
-                  className="block text-xs font-semibold uppercase tracking-wider text-navy"
+                  className="block text-[13px] font-medium text-navy"
                 >
-                  New Password <span className="text-red-600">*</span>
+                  New Password
                 </label>
                 <div className="relative">
                   <input
@@ -776,10 +751,10 @@ export default function DashboardClient() {
                         setPwErrors((prev) => ({ ...prev, newPassword: '' }));
                       }
                     }}
-                    className={`w-full rounded-lg border px-3.5 py-2.5 pr-11 text-sm text-navy focus:outline-none ${
+                    className={`h-11 w-full rounded-[2px] border bg-white px-3.5 pr-11 text-[14px] text-navy focus:outline-none ${
                       pwErrors.newPassword
-                        ? 'border-red-500 bg-red-50/40'
-                        : 'border-sage bg-cream-soft/30 focus:border-brown focus:bg-white'
+                        ? 'border-navy'
+                        : 'border-border focus:border-navy'
                     }`}
                   />
                   <button
@@ -788,11 +763,9 @@ export default function DashboardClient() {
                       setPwVisibility((p) => ({ ...p, next: !p.next }))
                     }
                     aria-label={
-                      pwVisibility.next
-                        ? 'Hide new password'
-                        : 'Show new password'
+                      pwVisibility.next ? 'Hide new password' : 'Show new password'
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-navy/55 hover:text-brown cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-navy cursor-pointer"
                   >
                     <FontAwesomeIcon
                       icon={pwVisibility.next ? faEyeSlash : faEye}
@@ -801,7 +774,9 @@ export default function DashboardClient() {
                   </button>
                 </div>
                 {pwErrors.newPassword && (
-                  <p className="text-xs text-red-700">{pwErrors.newPassword}</p>
+                  <p className="text-[12px] font-medium text-navy">
+                    {pwErrors.newPassword}
+                  </p>
                 )}
               </div>
 
@@ -810,9 +785,9 @@ export default function DashboardClient() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="confirm-new-password"
-                  className="block text-xs font-semibold uppercase tracking-wider text-navy"
+                  className="block text-[13px] font-medium text-navy"
                 >
-                  Confirm New Password <span className="text-red-600">*</span>
+                  Confirm New Password
                 </label>
                 <div className="relative">
                   <input
@@ -832,10 +807,10 @@ export default function DashboardClient() {
                         }));
                       }
                     }}
-                    className={`w-full rounded-lg border px-3.5 py-2.5 pr-11 text-sm text-navy focus:outline-none ${
+                    className={`h-11 w-full rounded-[2px] border bg-white px-3.5 pr-11 text-[14px] text-navy focus:outline-none ${
                       pwErrors.confirmPassword
-                        ? 'border-red-500 bg-red-50/40'
-                        : 'border-sage bg-cream-soft/30 focus:border-brown focus:bg-white'
+                        ? 'border-navy'
+                        : 'border-border focus:border-navy'
                     }`}
                   />
                   <button
@@ -848,7 +823,7 @@ export default function DashboardClient() {
                         ? 'Hide confirm password'
                         : 'Show confirm password'
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-navy/55 hover:text-brown cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-navy cursor-pointer"
                   >
                     <FontAwesomeIcon
                       icon={pwVisibility.confirm ? faEyeSlash : faEye}
@@ -857,24 +832,24 @@ export default function DashboardClient() {
                   </button>
                 </div>
                 {pwErrors.confirmPassword && (
-                  <p className="text-xs text-red-700">{pwErrors.confirmPassword}</p>
+                  <p className="text-[12px] font-medium text-navy">
+                    {pwErrors.confirmPassword}
+                  </p>
                 )}
               </div>
 
               <button
                 type="submit"
                 disabled={pwSaving}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-7 py-3 text-sm font-semibold uppercase tracking-wider text-white hover:bg-brown transition-colors disabled:opacity-60 cursor-pointer"
+                className="h-11 inline-flex items-center justify-center rounded-[2px] bg-navy px-7 text-[12px] font-medium uppercase tracking-[0.5px] text-white hover:bg-navy-hover transition-colors duration-150 disabled:opacity-60 cursor-pointer"
               >
-                {pwSaving && (
-                  <FontAwesomeIcon icon={faSpinner} className="h-4 w-4 animate-spin" />
-                )}
-                <span>{pwSaving ? 'Updating...' : 'Update Password'}</span>
+                {pwSaving ? 'Updating...' : 'Update Password'}
               </button>
             </form>
           )}
         </section>
       </div>
-    </div>
+      </Container>
+    </section>
   );
 }

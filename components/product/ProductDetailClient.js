@@ -1,33 +1,105 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-  faBan,
-  faCheck,
-  faEnvelope,
+  faChevronLeft,
+  faChevronRight,
   faHeart as faHeartSolid,
-  faShareNodes,
 } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
-import { faWhatsapp } from '@fortawesome/free-brands-svg-icons';
 import { formatPrice, getProductPricing } from '@/lib/format';
 import { useWishlist } from '@/context/WishlistContext';
 import { useToast } from '@/components/ui/Toast';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import Container from '@/components/ui/Container';
 import ProductCard from '@/components/product/ProductCard';
-import QuickViewModal from '@/components/product/QuickViewModal';
 import ProductGallery from '@/components/product/ProductGallery';
+
+const QuickViewModal = dynamic(
+  () => import('@/components/product/QuickViewModal'),
+  { ssr: false }
+);
 
 function formatDescriptionText(raw = '') {
   if (!raw || typeof raw !== 'string') return '';
-  // Strip HTML tags safely if rich-text markup is stored in backend string
   return raw
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/p>/gi, '\n\n')
     .replace(/<[^>]+>/g, '')
     .trim();
+}
+
+function ProductRowCarousel({
+  title,
+  products = [],
+  baseUrl = '',
+  onQuickView,
+}) {
+  const trackRef = useRef(null);
+
+  if (!products || products.length === 0) return null;
+
+  const scrollByCard = (direction) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const distance = Math.max(el.clientWidth * 0.75, 280);
+    el.scrollBy({
+      left: direction === 'next' ? distance : -distance,
+      behavior: 'smooth',
+    });
+  };
+
+  return (
+    <section aria-label={title} className="space-y-6 pt-4">
+      <div className="flex items-center gap-4">
+        <h2 className="font-serif text-[20px] font-bold text-navy shrink-0">
+          {title}
+        </h2>
+        <div className="h-px flex-1 bg-border" />
+        {products.length > 1 && (
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => scrollByCard('prev')}
+              aria-label={`Scroll ${title} left`}
+              className="flex h-8 w-8 items-center justify-center rounded-[2px] border border-border bg-white text-body hover:border-navy hover:text-navy transition-colors duration-150 cursor-pointer"
+            >
+              <FontAwesomeIcon icon={faChevronLeft} className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollByCard('next')}
+              aria-label={`Scroll ${title} right`}
+              className="flex h-8 w-8 items-center justify-center rounded-[2px] border border-border bg-white text-body hover:border-navy hover:text-navy transition-colors duration-150 cursor-pointer"
+            >
+              <FontAwesomeIcon icon={faChevronRight} className="h-3 w-3" />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div
+        ref={trackRef}
+        className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {products.map((item) => (
+          <div
+            key={item._id}
+            className="w-[calc(50%-0.5rem)] sm:w-[calc(33.333%-0.667rem)] lg:w-[calc(20%-0.8rem)] shrink-0 snap-start"
+          >
+            <ProductCard
+              product={item}
+              baseUrl={baseUrl}
+              onQuickView={(prod) => onQuickView?.(prod, baseUrl)}
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export default function ProductDetailClient({
@@ -37,6 +109,8 @@ export default function ProductDetailClient({
   whatsappUrl = '',
   relatedProducts = [],
   relatedBaseUrl = '',
+  upsellProducts = [],
+  upsellBaseUrl = '',
 }) {
   const { isInWishlist, toggleWishlist, togglingIds } = useWishlist();
   const { showToast } = useToast();
@@ -60,7 +134,7 @@ export default function ProductDetailClient({
     colours[0]?._id || null
   );
   const [selectedSize, setSelectedSize] = useState(sizes[0] || '');
-  const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [quickViewState, setQuickViewState] = useState(null);
 
   const { displayPrice, originalPrice, discountPercent, hasDiscount } =
     getProductPricing(product);
@@ -72,7 +146,6 @@ export default function ProductDetailClient({
   const wishlisted = isInWishlist(product._id);
   const isToggling = togglingIds.includes(String(product._id));
 
-  // Build Breadcrumb: Home > Category > Sub Category > Product
   const breadcrumbItems = useMemo(() => {
     const items = [];
     const cat = product?.parent_category_id;
@@ -91,39 +164,80 @@ export default function ProductDetailClient({
     return items;
   }, [product]);
 
-  // Build Detail Tabs (only include tabs with actual data)
   const descriptionText = formatDescriptionText(
     product.long_description || product.description || product.short_description
   );
 
+  const categoryLabel =
+    product.sub_category_id?.name ||
+    product.parent_category_id?.name ||
+    '';
+  const categoryHref =
+    product.sub_category_id?.slug && product.parent_category_id?.slug
+      ? `/categories/${product.parent_category_id.slug}/${product.sub_category_id.slug}`
+      : product.parent_category_id?.slug
+        ? `/categories/${product.parent_category_id.slug}`
+        : '';
+
+  const selectedColourObj = colours.find(
+    (c) => String(c._id) === String(selectedColourId)
+  );
+
   const specRows = useMemo(() => {
     const rows = [];
-    if (product.brand_id?.name) {
-      rows.push({ label: 'Brand', value: product.brand_id.name });
+    if (product.code || product.sku) {
+      rows.push({
+        label: product.code ? 'Code' : 'SKU',
+        value: product.code || product.sku,
+      });
+    }
+    if (product.dimension) {
+      rows.push({ label: 'Dimension', value: product.dimension });
+    }
+    if (product.estimated_delivery_days) {
+      rows.push({
+        label: 'Estimate Delivery Days',
+        value: product.estimated_delivery_days,
+      });
+    }
+    if (categoryLabel) {
+      rows.push({ label: 'Category', value: categoryLabel, href: categoryHref });
+    }
+    if (colours.length > 0) {
+      rows.push({
+        label: 'Color',
+        value:
+          selectedColourObj?.name ||
+          colours.map((c) => c.name).filter(Boolean).join(', '),
+      });
     }
     if (product.material_id?.title) {
       rows.push({ label: 'Material', value: product.material_id.title });
     }
-    if (product.dimension) {
-      rows.push({ label: 'Dimensions', value: product.dimension });
-    }
-    if (product.sku) {
-      rows.push({ label: 'SKU', value: product.sku });
-    }
-    if (product.code) {
-      rows.push({ label: 'Product Code', value: product.code });
-    }
-    if (sizes.length > 0) {
-      rows.push({ label: 'Available Sizes', value: sizes.join(', ') });
-    }
-    if (colours.length > 0) {
+    if (product.brand_id?.name) {
       rows.push({
-        label: 'Available Colours',
-        value: colours.map((c) => c.name).filter(Boolean).join(', '),
+        label: 'Brand',
+        value: product.brand_id.name,
+        href: product.brand_id.slug ? `/brands/${product.brand_id.slug}` : '',
       });
     }
+    if (sizes.length > 0) {
+      rows.push({ label: 'Sizes', value: sizes.join(', ') });
+    }
+    rows.push({
+      label: 'Availability',
+      value: isOutOfStock ? 'Out of stock' : 'In stock',
+    });
     return rows;
-  }, [product, sizes, colours]);
+  }, [
+    product,
+    categoryLabel,
+    categoryHref,
+    colours,
+    selectedColourObj,
+    sizes,
+    isOutOfStock,
+  ]);
 
   const tabs = useMemo(() => {
     const list = [];
@@ -143,25 +257,20 @@ export default function ProductDetailClient({
 
   const handleShare = async () => {
     if (typeof window === 'undefined') return;
-    const shareUrl = window.location.href;
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      showToast('Product link copied to clipboard', 'success');
+      await navigator.clipboard.writeText(window.location.href);
+      showToast('Link copied', 'success');
     } catch {
-      showToast('Unable to copy link automatically', 'warning');
+      showToast('Unable to copy link', 'info');
     }
   };
 
-  const selectedColourObj = colours.find(
-    (c) => String(c._id) === String(selectedColourId)
-  );
-
   const enquiryMessage = [
-    `Hello Livora Team,`,
+    'Hello Livora,',
     `I would like to enquire about "${product.name}"${product.sku ? ` (SKU: ${product.sku})` : ''}.`,
-    selectedColourObj?.name ? `Preferred Colour: ${selectedColourObj.name}` : '',
-    selectedSize ? `Preferred Size: ${selectedSize}` : '',
-    `Price listed: ${formatPrice(displayPrice)}`,
+    selectedColourObj?.name ? `Colour: ${selectedColourObj.name}` : '',
+    selectedSize ? `Size: ${selectedSize}` : '',
+    `Price: ${formatPrice(displayPrice)}`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -177,375 +286,292 @@ export default function ProductDetailClient({
     : '';
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-12">
-      <Breadcrumb items={breadcrumbItems} />
+    <section className="livora-outer py-8 md:py-12">
+      <Container className="space-y-10">
+        {/* Centered Title & Breadcrumb (matching screenshot header) */}
+        <header className="border-b border-border pb-6 text-center space-y-1.5">
+          <h1 className="font-serif text-[26px] md:text-[32px] font-bold text-navy leading-[1.2]">
+            {product.name}
+          </h1>
+          <Breadcrumb items={breadcrumbItems} centered />
+        </header>
 
-      {/* Main Two-Column Product Section */}
-      <section className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-start">
-        {/* Left: Image Gallery */}
-        <div className="lg:col-span-6">
-          <ProductGallery
-            productName={product.name}
-            mainImage={product.image}
-            images={product.images}
-            baseUrl={baseUrl}
-            hasDiscount={hasDiscount}
-            discountPercent={discountPercent}
-            isOutOfStock={isOutOfStock}
-          />
-        </div>
-
-        {/* Right: Product Info */}
-        <div className="lg:col-span-6 rounded-2xl border border-sage bg-white p-6 sm:p-8 shadow-xs space-y-6">
-          <div className="space-y-2 border-b border-sage/70 pb-5">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brown">
-              {product.parent_category_id?.name && (
-                <span>{product.parent_category_id.name}</span>
-              )}
-              {product.brand_id?.name && (
-                <>
-                  <span className="text-sage">•</span>
-                  <Link
-                    href={`/products?brand_slug=${product.brand_id.slug}`}
-                    className="text-navy/75 hover:text-brown transition-colors"
-                  >
-                    {product.brand_id.name}
-                  </Link>
-                </>
-              )}
-            </div>
-
-            <h1 className="font-serif text-3xl font-bold text-navy sm:text-4xl leading-tight">
-              {product.name}
-            </h1>
-
-            <div className="flex flex-wrap items-center gap-4 text-xs text-navy/65 pt-1">
-              {product.sku && (
-                <span>
-                  <strong className="text-navy">SKU:</strong> {product.sku}
-                </span>
-              )}
-              {product.code && (
-                <span>
-                  <strong className="text-navy">Code:</strong> {product.code}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Pricing & Stock */}
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-baseline gap-3">
-              <span className="text-3xl font-bold text-brown">
-                {formatPrice(displayPrice)}
-              </span>
-              {originalPrice !== null && (
-                <span className="text-lg text-navy/45 line-through">
-                  {formatPrice(originalPrice)}
-                </span>
-              )}
-              {hasDiscount && discountPercent > 0 && (
-                <span className="rounded-full bg-brown px-2.5 py-0.5 text-xs font-semibold text-white">
-                  Save {discountPercent}%
-                </span>
-              )}
-            </div>
-
-            <div>
-              {isOutOfStock ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">
-                  <FontAwesomeIcon icon={faBan} className="h-3 w-3" />
-                  <span>Out of stock</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-                  <FontAwesomeIcon icon={faCheck} className="h-3 w-3" />
-                  <span>In stock</span>
-                </span>
-              )}
-            </div>
-          </div>
-
-          {product.short_description && (
-            <p className="text-sm sm:text-base text-navy/80 leading-relaxed">
-              {product.short_description}
-            </p>
-          )}
-
-          {/* Variants & Attributes */}
-          <div className="space-y-4 border-t border-sage/70 pt-5 text-sm">
-            {colours.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-navy">
-                  Colour:{' '}
-                  <span className="font-normal text-brown">
-                    {selectedColourObj?.name || 'Select'}
-                  </span>
-                </p>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {colours.map((col, idx) => {
-                    const isSelected =
-                      String(col._id) === String(selectedColourId);
-                    return (
-                      <button
-                        key={col._id || idx}
-                        type="button"
-                        onClick={() => setSelectedColourId(col._id)}
-                        title={col.name}
-                        aria-label={`Colour ${col.name}`}
-                        aria-pressed={isSelected}
-                        className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs transition-all cursor-pointer ${
-                          isSelected
-                            ? 'border-brown bg-brown/10 font-semibold text-brown ring-1 ring-brown'
-                            : 'border-sage bg-cream-soft/50 text-navy hover:border-brown'
-                        }`}
-                      >
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-navy/20 shrink-0"
-                          style={{ backgroundColor: col.code || '#D3D3BE' }}
-                        />
-                        <span>{col.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {sizes.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-navy">
-                  Size
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {sizes.map((size) => {
-                    const isSelected = selectedSize === size;
-                    return (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => setSelectedSize(size)}
-                        aria-pressed={isSelected}
-                        className={`rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'border-navy bg-navy text-white'
-                            : 'border-sage bg-white text-navy hover:border-brown hover:text-brown'
-                        }`}
-                      >
-                        {size}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <dl className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 pt-1 text-xs sm:text-sm">
-              {product.material_id?.title && (
-                <div className="rounded-lg bg-cream-soft/70 px-3.5 py-2.5 border border-sage/60">
-                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-navy/60">
-                    Material
-                  </dt>
-                  <dd className="mt-0.5 font-medium text-navy">
-                    {product.material_id.title}
-                  </dd>
-                </div>
-              )}
-              {product.dimension && (
-                <div className="rounded-lg bg-cream-soft/70 px-3.5 py-2.5 border border-sage/60">
-                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-navy/60">
-                    Dimensions
-                  </dt>
-                  <dd className="mt-0.5 font-medium text-navy">
-                    {product.dimension}
-                  </dd>
-                </div>
-              )}
-              {product.estimated_delivery_days && (
-                <div className="rounded-lg bg-cream-soft/70 px-3.5 py-2.5 border border-sage/60 sm:col-span-2">
-                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-navy/60">
-                    Estimated Delivery
-                  </dt>
-                  <dd className="mt-0.5 font-medium text-navy">
-                    {product.estimated_delivery_days}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </div>
-
-          {/* Action Buttons: Enquire, Wishlist, Share (No Cart / Buy Now) */}
-          <div className="flex flex-wrap items-center gap-3 border-t border-sage/70 pt-5">
-            <a
-              href={whatsappEnquiryHref || mailtoHref}
-              target={whatsappEnquiryHref ? '_blank' : undefined}
-              rel={whatsappEnquiryHref ? 'noopener noreferrer' : undefined}
-              className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white hover:bg-brown transition-colors"
-            >
-              <FontAwesomeIcon
-                icon={whatsappEnquiryHref ? faWhatsapp : faEnvelope}
-                className="h-4 w-4"
-              />
-              <span>Enquire</span>
-            </a>
-
-            {whatsappEnquiryHref && (
-              <a
-                href={mailtoHref}
-                aria-label="Enquire via Email"
-                title={`Email ${siteConfig?.email || ''}`}
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-sage bg-white px-4 py-3 text-sm font-semibold text-navy hover:border-brown hover:text-brown transition-colors"
-              >
-                <FontAwesomeIcon icon={faEnvelope} className="h-4 w-4" />
-                <span className="hidden sm:inline">Email</span>
-              </a>
-            )}
-
-            <button
-              type="button"
-              disabled={isToggling}
-              onClick={() => toggleWishlist(product)}
-              aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg border px-4 py-3 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
-                wishlisted
-                  ? 'border-brown bg-brown/10 text-brown'
-                  : 'border-sage bg-white text-navy hover:border-brown hover:text-brown'
-              }`}
-            >
-              <FontAwesomeIcon
-                icon={wishlisted ? faHeartSolid : faHeartRegular}
-                className="h-4 w-4"
-              />
-              <span>{wishlisted ? 'Wishlisted' : 'Wishlist'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShare}
-              aria-label="Share product link"
-              title="Copy link"
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-sage bg-white px-4 py-3 text-sm font-semibold text-navy hover:border-brown hover:text-brown transition-colors cursor-pointer"
-            >
-              <FontAwesomeIcon icon={faShareNodes} className="h-4 w-4" />
-              <span>Share</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Details Tabs: Description / Specifications / Delivery Info */}
-      {tabs.length > 0 && (
+        {/* Two-Column Product Detail */}
         <section
-          aria-label="Product details"
-          className="rounded-2xl border border-sage bg-white p-6 sm:p-8 shadow-xs"
+          aria-label="Product overview"
+          className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start"
         >
-          <div
-            role="tablist"
-            aria-label="Product information tabs"
-            className="flex flex-wrap gap-2 border-b border-sage pb-4 mb-6"
-          >
-            {tabs.map((tab) => {
-              const isActive = tab.key === activeTabKey;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveTabKey(tab.key)}
-                  className={`rounded-lg px-5 py-2 text-sm font-semibold transition-colors cursor-pointer ${
-                    isActive
-                      ? 'bg-navy text-white'
-                      : 'bg-cream-soft text-navy/80 hover:text-brown'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+          <div className="lg:col-span-6">
+            <ProductGallery
+              productName={product.name}
+              mainImage={product.image}
+              images={product.images}
+              baseUrl={baseUrl}
+              isOutOfStock={isOutOfStock}
+            />
           </div>
 
-          {activeTabKey === 'description' && descriptionText && (
-            <div className="prose prose-sm max-w-none text-navy/85 leading-relaxed whitespace-pre-line">
-              {descriptionText}
-            </div>
-          )}
-
-          {activeTabKey === 'specifications' && specRows.length > 0 && (
-            <div className="overflow-hidden rounded-xl border border-sage/70">
-              <table className="w-full text-left text-sm">
-                <tbody className="divide-y divide-sage/60">
-                  {specRows.map((row) => (
-                    <tr key={row.label} className="odd:bg-cream-soft/45">
-                      <th className="w-1/3 px-4 py-3 font-semibold text-navy">
-                        {row.label}
-                      </th>
-                      <td className="px-4 py-3 text-navy/80">{row.value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {activeTabKey === 'delivery' && product.estimated_delivery_days && (
-            <div className="space-y-3 text-sm text-navy/85 leading-relaxed">
-              <p>
-                <strong className="text-navy">Estimated Delivery Window:</strong>{' '}
-                {product.estimated_delivery_days}
-              </p>
-              <p>
-                All Livora furniture pieces are carefully inspected and packed in
-                protective layers prior to dispatch. Reach out via the Enquire
-                button above for pin-code availability or custom finish timelines.
-              </p>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Related Products Section */}
-      {relatedProducts.length > 0 && (
-        <section aria-label="Related products" className="space-y-6">
-          <div className="flex items-end justify-between border-b border-sage pb-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brown">
-                You May Also Like
-              </p>
-              <h2 className="mt-1 font-serif text-3xl font-bold text-navy">
-                Related Products
+          <div className="lg:col-span-6 space-y-4 text-left">
+            {/* Title & Price */}
+            <div className="space-y-2">
+              <h2 className="font-serif text-[20px] md:text-[22px] font-bold text-navy leading-[1.3]">
+                {product.name}
               </h2>
+
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                {originalPrice !== null && (
+                  <span className="text-[14px] text-muted line-through">
+                    {formatPrice(originalPrice)}
+                  </span>
+                )}
+                <span className="text-[18px] font-bold text-navy">
+                  {formatPrice(displayPrice)}
+                </span>
+                {hasDiscount && discountPercent > 0 && (
+                  <span className="text-[12px] font-medium text-navy">
+                    {discountPercent}% off
+                  </span>
+                )}
+              </div>
             </div>
 
-            {product.parent_category_id?.slug && (
-              <Link
-                href={`/products?category_slug=${product.parent_category_id.slug}`}
-                className="text-xs font-semibold uppercase tracking-wider text-brown hover:text-navy transition-colors"
+            {product.short_description && (
+              <p className="border-b border-border pb-4 text-[13px] text-body leading-[1.6]">
+                {product.short_description}
+              </p>
+            )}
+
+            {/* Variant Selectors when multiple options exist */}
+            {(colours.length > 0 || sizes.length > 0) && (
+              <div className="space-y-3">
+                {colours.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-[12px] font-medium text-navy">
+                      Color:
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {colours.map((col, idx) => {
+                        const isSelected =
+                          String(col._id) === String(selectedColourId);
+                        return (
+                          <button
+                            key={col._id || idx}
+                            type="button"
+                            onClick={() => setSelectedColourId(col._id)}
+                            title={col.name}
+                            aria-label={`Colour ${col.name}`}
+                            aria-pressed={isSelected}
+                            className={`h-5 w-5 rounded-full border border-border-tab transition-opacity duration-150 cursor-pointer ${
+                              isSelected
+                                ? 'ring-2 ring-navy ring-offset-2'
+                                : 'hover:opacity-80'
+                            }`}
+                            style={{ backgroundColor: col.code || '#0A2947' }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {sizes.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[12px] font-medium text-navy mr-1">
+                      Size:
+                    </span>
+                    {sizes.map((size) => {
+                      const isSelected = selectedSize === size;
+                      return (
+                        <button
+                          key={size}
+                          type="button"
+                          onClick={() => setSelectedSize(size)}
+                          aria-pressed={isSelected}
+                          className={`h-8 rounded-[2px] border px-3 text-[12px] font-medium transition-colors duration-150 cursor-pointer ${
+                            isSelected
+                              ? 'border-navy bg-navy text-white'
+                              : 'border-border bg-white text-navy hover:border-navy'
+                          }`}
+                        >
+                          {size}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Primary Action Button + Secondary Links */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={isToggling}
+                onClick={() => toggleWishlist(product)}
+                aria-label={
+                  wishlisted ? 'Remove from wishlist' : 'Add to wishlist'
+                }
+                className="min-w-[200px] inline-flex h-10 items-center justify-center gap-2 rounded-[2px] bg-navy px-6 text-[12px] font-medium text-white hover:bg-navy-hover transition-colors duration-150 cursor-pointer disabled:opacity-60"
               >
-                View All
-              </Link>
+                <FontAwesomeIcon
+                  icon={wishlisted ? faHeartSolid : faHeartRegular}
+                  className="h-3.5 w-3.5"
+                />
+                <span>{wishlisted ? 'In Wishlist' : 'Add to Wishlist'}</span>
+              </button>
+
+              <a
+                href={whatsappEnquiryHref || mailtoHref}
+                target={whatsappEnquiryHref ? '_blank' : undefined}
+                rel={whatsappEnquiryHref ? 'noopener noreferrer' : undefined}
+                className="inline-flex h-10 items-center justify-center rounded-[2px] border border-navy bg-white px-5 text-[12px] font-medium text-navy hover:bg-navy hover:text-white transition-colors duration-150"
+              >
+                Enquire
+              </a>
+
+              {whatsappEnquiryHref && (
+                <a
+                  href={mailtoHref}
+                  aria-label="Enquire via Email"
+                  className="inline-flex h-10 items-center justify-center rounded-[2px] border border-border bg-white px-4 text-[12px] font-medium text-navy hover:border-navy transition-colors duration-150"
+                >
+                  Email
+                </a>
+              )}
+
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="Share product link"
+                className="inline-flex h-10 items-center justify-center rounded-[2px] border border-border bg-white px-4 text-[12px] font-medium text-navy hover:border-navy transition-colors duration-150 cursor-pointer"
+              >
+                Share
+              </button>
+            </div>
+
+            {/* Plain Key-Value Specification Lines (matching screenshot) */}
+            {specRows.length > 0 && (
+              <dl className="space-y-1.5 pt-2 text-[12px] leading-[1.6]">
+                {specRows.map((row) => (
+                  <div key={row.label} className="flex flex-wrap gap-1.5">
+                    <dt className="font-medium text-navy">{row.label}:</dt>
+                    <dd className="text-body">
+                      {row.href ? (
+                        <Link
+                          href={row.href}
+                          className="nav-link-hover inline-block hover:font-bold hover:text-navy hover:underline"
+                        >
+                          {row.value}
+                        </Link>
+                      ) : (
+                        row.value
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             )}
           </div>
-
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {relatedProducts.map((item) => (
-              <ProductCard
-                key={item._id}
-                product={item}
-                baseUrl={relatedBaseUrl || baseUrl}
-                onQuickView={setQuickViewProduct}
-              />
-            ))}
-          </div>
         </section>
-      )}
 
-      <QuickViewModal
-        product={quickViewProduct}
-        baseUrl={relatedBaseUrl || baseUrl}
-        isOpen={Boolean(quickViewProduct)}
-        onClose={() => setQuickViewProduct(null)}
-      />
-    </div>
+        {/* Description / Specifications / Delivery Section */}
+        {tabs.length > 0 && (
+          <section aria-label="Product details" className="pt-2">
+            <div
+              role="tablist"
+              aria-label="Product information tabs"
+              className="flex flex-wrap gap-6 border-b border-border mb-5"
+            >
+              {tabs.map((tab) => {
+                const isActive = tab.key === activeTabKey;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTabKey(tab.key)}
+                    className={`pb-3 font-serif text-[16px] font-bold border-b-2 transition-colors duration-150 cursor-pointer ${
+                      isActive
+                        ? 'border-navy text-navy'
+                        : 'border-transparent text-muted hover:text-navy'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeTabKey === 'description' && descriptionText && (
+              <div className="text-[13px] text-body leading-[1.7] whitespace-pre-line text-left">
+                {descriptionText}
+              </div>
+            )}
+
+            {activeTabKey === 'specifications' && specRows.length > 0 && (
+              <div className="max-w-2xl border-y border-border">
+                <table className="w-full text-left text-[13px]">
+                  <tbody className="divide-y divide-border">
+                    {specRows.map((row) => (
+                      <tr key={row.label}>
+                        <th className="w-1/3 py-2.5 pr-4 font-medium text-muted">
+                          {row.label}
+                        </th>
+                        <td className="py-2.5 text-navy">{row.value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {activeTabKey === 'delivery' && product.estimated_delivery_days && (
+              <div className="space-y-2.5 text-[13px] text-body leading-[1.7] text-left">
+                <p>
+                  <span className="font-bold text-navy">
+                    Estimated Delivery:
+                  </span>{' '}
+                  {product.estimated_delivery_days}
+                </p>
+                <p>
+                  Free delivery across India. 7-day returns on unused items in
+                  original packaging.
+                </p>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Related Products (5-column carousel with thin line & arrows) */}
+        <ProductRowCarousel
+          title="Related Products"
+          products={relatedProducts}
+          baseUrl={relatedBaseUrl || baseUrl}
+          onQuickView={(prod, url) =>
+            setQuickViewState({ product: prod, baseUrl: url })
+          }
+        />
+
+        {/* Upsell Products (5-column carousel with thin line & arrows) */}
+        <ProductRowCarousel
+          title="Upsell Products"
+          products={upsellProducts}
+          baseUrl={upsellBaseUrl || baseUrl}
+          onQuickView={(prod, url) =>
+            setQuickViewState({ product: prod, baseUrl: url })
+          }
+        />
+
+        {quickViewState?.product && (
+          <QuickViewModal
+            product={quickViewState.product}
+            baseUrl={quickViewState.baseUrl}
+            isOpen={Boolean(quickViewState.product)}
+            onClose={() => setQuickViewState(null)}
+          />
+        )}
+      </Container>
+    </section>
   );
 }

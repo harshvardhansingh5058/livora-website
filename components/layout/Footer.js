@@ -248,7 +248,11 @@ export default function Footer() {
                   return (
                     <Link
                       key={product._id}
-                      href={product.slug ? `/products/${product.slug}` : '/products'}
+                      href={
+                        product.slug
+                          ? `/product-details/${product.slug}`
+                          : '/products'
+                      }
                       className="flex items-center gap-3 rounded-lg border border-white/15 bg-white/5 p-2.5 hover:border-cream/50 hover:bg-white/10 transition-colors group"
                     >
                       <div className="h-14 w-16 shrink-0 overflow-hidden rounded bg-cream-soft">

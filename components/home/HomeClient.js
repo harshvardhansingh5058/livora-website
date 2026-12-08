@@ -92,7 +92,7 @@ export default function HomeClient({
   return (
     <div className="space-y-14 pb-16">
       {/* 1. Hero Slider */}
-      <HeroSlider sliders={sliders} baseUrl={baseUrls.slider} />
+      <HeroSlider sliders={sliders} baseUrl={baseUrls.sliders} />
 
       {/* 2. Three Promo Cards */}
       <PromoCards
@@ -100,8 +100,8 @@ export default function HomeClient({
         featuredProducts={featured}
         bestSellingProducts={bestSelling}
         onSaleProducts={onSale}
-        categoryBaseUrl={baseUrls.category}
-        productBaseUrl={baseUrls.product}
+        categoryBaseUrl={baseUrls.categories}
+        productBaseUrl={baseUrls.products}
       />
 
       {/* 3. Tabbed Product Grid (Featured / New Arrivals / Onsale) */}
@@ -109,20 +109,20 @@ export default function HomeClient({
         featured={featured}
         newArrivals={newArrivals}
         onSale={onSale}
-        productBaseUrl={baseUrls.product}
+        productBaseUrl={baseUrls.products}
         onQuickView={setQuickViewProduct}
       />
 
       {/* 4. Trending Collection Banner */}
       <TrendingBanner
         product={newArrivals[0] || featured[0] || null}
-        productBaseUrl={baseUrls.product}
+        productBaseUrl={baseUrls.products}
       />
 
       {/* 5. Bestselling Products Carousel */}
       <BestsellingCarousel
         products={bestSelling}
-        productBaseUrl={baseUrls.product}
+        productBaseUrl={baseUrls.products}
         onQuickView={setQuickViewProduct}
       />
 
@@ -132,7 +132,7 @@ export default function HomeClient({
       {/* 7. Testimonials Slider */}
       <TestimonialsSlider
         testimonials={testimonials}
-        baseUrl={baseUrls.testimonial}
+        baseUrl={baseUrls.testimonials}
       />
 
       {/* 8. FAQ Preview Accordion */}
@@ -140,7 +140,7 @@ export default function HomeClient({
 
       <QuickViewModal
         product={quickViewProduct}
-        baseUrl={baseUrls.product}
+        baseUrl={baseUrls.products}
         isOpen={Boolean(quickViewProduct)}
         onClose={() => setQuickViewProduct(null)}
       />

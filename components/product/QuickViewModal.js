@@ -272,7 +272,7 @@ export default function QuickViewModal({ product, baseUrl = '', isOpen, onClose 
 
               {product.slug && (
                 <Link
-                  href={`/products/${product.slug}`}
+                  href={`/product-details/${product.slug}`}
                   onClick={onClose}
                   className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-5 py-2.5 text-sm font-medium text-white hover:bg-brown transition-colors"
                 >

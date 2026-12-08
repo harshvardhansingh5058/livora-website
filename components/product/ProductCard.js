@@ -36,7 +36,9 @@ export default function ProductCard({ product, baseUrl = '', onQuickView }) {
     product.parent_category_id?.name ||
     'Furniture';
 
-  const productHref = product.slug ? `/products/${product.slug}` : '/products';
+  const productHref = product.slug
+    ? `/product-details/${product.slug}`
+    : '/products';
   const resolvedImage = imgError
     ? PLACEHOLDER_IMAGE
     : imageUrl(baseUrl, product.image);

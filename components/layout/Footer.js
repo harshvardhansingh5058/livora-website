@@ -164,7 +164,7 @@ export default function Footer() {
             </h3>
             <ul className="space-y-2.5 text-sm text-white/80">
               <li>
-                <Link href="/about" className="hover:text-cream transition-colors">
+                <Link href="/about-us" className="hover:text-cream transition-colors">
                   About Us
                 </Link>
               </li>
@@ -174,12 +174,15 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/faq" className="hover:text-cream transition-colors">
+                <Link
+                  href="/frequently-questions"
+                  className="hover:text-cream transition-colors"
+                >
                   Frequently Asked Questions
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="hover:text-cream transition-colors">
+                <Link href="/contact-us" className="hover:text-cream transition-colors">
                   Contact Us
                 </Link>
               </li>
@@ -305,7 +308,15 @@ export default function Footer() {
           <p>
             &copy; {currentYear} {SITE_NAME}. All Rights Reserved.
           </p>
-          <p>Crafted for modern living spaces.</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/privacy-policy" className="hover:text-cream transition-colors">
+              Privacy Policy
+            </Link>
+            <span className="text-white/25" aria-hidden="true">|</span>
+            <Link href="/term-of-use" className="hover:text-cream transition-colors">
+              Terms of Use
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

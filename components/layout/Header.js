@@ -479,17 +479,20 @@ export default function Header() {
               )}
 
               <li>
-                <Link href="/about" className={navLinkClass('/about')}>
+                <Link href="/about-us" className={navLinkClass('/about-us')}>
                   About Us
                 </Link>
               </li>
               <li>
-                <Link href="/faq" className={navLinkClass('/faq')}>
+                <Link
+                  href="/frequently-questions"
+                  className={navLinkClass('/frequently-questions')}
+                >
                   FAQ
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className={navLinkClass('/contact')}>
+                <Link href="/contact-us" className={navLinkClass('/contact-us')}>
                   Contact
                 </Link>
               </li>
@@ -774,21 +777,21 @@ export default function Header() {
                   All Products
                 </Link>
                 <Link
-                  href="/about"
+                  href="/about-us"
                   onClick={() => setMobileOpen(false)}
                   className="block py-3 text-sm font-semibold text-navy hover:text-brown"
                 >
                   About Us
                 </Link>
                 <Link
-                  href="/faq"
+                  href="/frequently-questions"
                   onClick={() => setMobileOpen(false)}
                   className="block py-3 text-sm font-semibold text-navy hover:text-brown"
                 >
                   FAQ
                 </Link>
                 <Link
-                  href="/contact"
+                  href="/contact-us"
                   onClick={() => setMobileOpen(false)}
                   className="block py-3 text-sm font-semibold text-navy hover:text-brown"
                 >

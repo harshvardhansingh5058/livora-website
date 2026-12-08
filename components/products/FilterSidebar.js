@@ -6,6 +6,7 @@ import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons';
 
 export default function FilterSidebar({
   filters,
+  lockedScope = null,
   categoryTree = [],
   brands = [],
   materials = [],
@@ -14,6 +15,12 @@ export default function FilterSidebar({
   onUpdateFilters,
   onClearAll,
 }) {
+  const hideCategories = Boolean(
+    lockedScope?.category_slug ||
+      lockedScope?.sub_category_slug ||
+      lockedScope?.sub_sub_category_slug
+  );
+  const hideBrands = Boolean(lockedScope?.brand_slug);
   const [minPriceInput, setMinPriceInput] = useState(filters.min_price || '');
   const [maxPriceInput, setMaxPriceInput] = useState(filters.max_price || '');
 
@@ -107,7 +114,7 @@ export default function FilterSidebar({
       </div>
 
       {/* Categories Tree */}
-      {categoryTree.length > 0 && (
+      {!hideCategories && categoryTree.length > 0 && (
         <div className="space-y-2.5 border-b border-sage/70 pb-5">
           <h3 className="font-serif text-sm font-bold uppercase tracking-wider text-navy">
             Categories
@@ -309,7 +316,7 @@ export default function FilterSidebar({
       </div>
 
       {/* Brands */}
-      {brands.length > 0 && (
+      {!hideBrands && brands.length > 0 && (
         <div className="space-y-2.5 border-b border-sage/70 pb-5">
           <h3 className="font-serif text-sm font-bold uppercase tracking-wider text-navy">
             Brands

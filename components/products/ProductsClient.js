@@ -34,14 +34,20 @@ export default function ProductsClient({
   initialPaginate = null,
   initialError = '',
   initialFilterData = null,
+  lockedScope = null,
+  basePath = '/products',
+  hideChrome = false,
+  manageDocumentTitle = true,
+  emptyTitle = '',
+  emptyDescription = '',
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const filters = useMemo(
-    () => parseProductsSearchParams(searchParams),
-    [searchParams]
-  );
+  const filters = useMemo(() => {
+    const parsed = parseProductsSearchParams(searchParams);
+    return lockedScope ? { ...parsed, ...lockedScope } : parsed;
+  }, [searchParams, lockedScope]);
 
   const queryString = useMemo(
     () => buildProductsQueryString(filters),
@@ -170,9 +176,15 @@ export default function ProductsClient({
   );
 
   useEffect(() => {
+    if (!manageDocumentTitle) return;
     const siteName = process.env.NEXT_PUBLIC_SITE_NAME || 'Livora';
     document.title = `${pageTitle} | ${siteName}`;
-  }, [pageTitle]);
+  }, [pageTitle, manageDocumentTitle]);
+
+  const lockedKeys = useMemo(
+    () => (lockedScope ? Object.keys(lockedScope) : []),
+    [lockedScope]
+  );
 
   const activeChips = useMemo(
     () =>
@@ -181,11 +193,23 @@ export default function ProductsClient({
         materials,
         colours,
         categoryTree,
-      }),
-    [filters, brands, materials, colours, categoryTree]
+      }).filter((chip) => !lockedKeys.includes(chip.key)),
+    [filters, brands, materials, colours, categoryTree, lockedKeys]
   );
 
   const hasActiveFilters = activeChips.length > 0;
+
+  const buildScopedHref = useCallback(
+    (nextFilters) => {
+      const cleaned = { ...nextFilters };
+      for (const k of lockedKeys) {
+        delete cleaned[k];
+      }
+      const qs = buildProductsQueryString(cleaned);
+      return qs ? `${basePath}?${qs}` : basePath;
+    },
+    [lockedKeys, basePath]
+  );
 
   const updateFilters = useCallback(
     (patch) => {
@@ -194,38 +218,40 @@ export default function ProductsClient({
         ...patch,
         page: 1,
       };
-      const qs = buildProductsQueryString(nextFilters);
-      router.push(qs ? `/products?${qs}` : '/products');
+      router.push(buildScopedHref(nextFilters));
     },
-    [filters, router]
+    [filters, router, buildScopedHref]
   );
 
   const removeChip = useCallback(
     (clearKeys) => {
       const patch = {};
       for (const k of clearKeys) {
-        patch[k] = '';
+        if (!lockedKeys.includes(k)) {
+          patch[k] = '';
+        }
       }
       updateFilters(patch);
     },
-    [updateFilters]
+    [updateFilters, lockedKeys]
   );
 
   const clearAllFilters = useCallback(() => {
     setMobileFiltersOpen(false);
-    router.push('/products');
-  }, [router]);
+    router.push(basePath);
+  }, [router, basePath]);
 
   const handlePageChange = useCallback(
     (nextPage) => {
-      const qs = buildProductsQueryString({
-        ...filters,
-        page: nextPage,
-      });
-      router.push(qs ? `/products?${qs}` : '/products');
+      router.push(
+        buildScopedHref({
+          ...filters,
+          page: nextPage,
+        })
+      );
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [filters, router]
+    [filters, router, buildScopedHref]
   );
 
   const totalRecords = Number(paginate?.total_records) || 0;
@@ -240,24 +266,33 @@ export default function ProductsClient({
       : [{ label: 'Products', href: '/products' }, { label: pageTitle }];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-6">
-      <Breadcrumb items={breadcrumbItems} />
+    <div
+      className={
+        hideChrome
+          ? 'space-y-6'
+          : 'mx-auto max-w-7xl px-4 py-6 pb-16 sm:px-6 lg:px-8 space-y-6'
+      }
+    >
+      {!hideChrome && <Breadcrumb items={breadcrumbItems} />}
 
       {/* Page Title */}
-      <div className="border-b border-sage pb-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brown">
-          Livora Catalogue
-        </p>
-        <h1 className="mt-1 font-serif text-3xl font-bold text-navy sm:text-4xl">
-          {pageTitle}
-        </h1>
-      </div>
+      {!hideChrome && (
+        <div className="border-b border-sage pb-5">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-brown">
+            Livora Catalogue
+          </p>
+          <h1 className="mt-1 font-serif text-3xl font-bold text-navy sm:text-4xl">
+            {pageTitle}
+          </h1>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
         {/* Desktop Left Sidebar */}
         <aside className="hidden lg:block lg:col-span-3 rounded-xl border border-sage bg-white p-5 shadow-xs sticky top-20">
           <FilterSidebar
             filters={filters}
+            lockedScope={lockedScope}
             categoryTree={categoryTree}
             brands={brands}
             materials={materials}
@@ -394,10 +429,18 @@ export default function ProductsClient({
             />
           ) : products.length === 0 ? (
             <EmptyState
-              title="No products match your filters"
-              description="Try adjusting your search or clearing some filters to see more furniture pieces."
-              actionLabel={hasActiveFilters ? 'Clear filters' : 'Back to Home'}
-              actionHref={hasActiveFilters ? undefined : '/'}
+              title={
+                hasActiveFilters
+                  ? 'No products match your filters'
+                  : emptyTitle || 'No products found'
+              }
+              description={
+                hasActiveFilters
+                  ? 'Try adjusting your search or clearing some filters to see more furniture pieces.'
+                  : emptyDescription || 'Explore other collections in our furniture catalogue.'
+              }
+              actionLabel={hasActiveFilters ? 'Clear filters' : 'Browse All Products'}
+              actionHref={hasActiveFilters ? undefined : '/products'}
               onAction={hasActiveFilters ? clearAllFilters : undefined}
             />
           ) : viewMode === 'list' ? (
@@ -466,6 +509,7 @@ export default function ProductsClient({
             <div className="flex-1 overflow-y-auto px-5 py-5">
               <FilterSidebar
                 filters={filters}
+                lockedScope={lockedScope}
                 categoryTree={categoryTree}
                 brands={brands}
                 materials={materials}

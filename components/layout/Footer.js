@@ -22,6 +22,7 @@ import {
   fetchSocialLinksCached,
 } from '@/lib/siteConfig';
 import Container from '@/components/ui/Container';
+import Logo from '@/components/layout/Logo';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || 'Livora';
@@ -291,6 +292,9 @@ export default function Footer() {
       {/* Bottom Divider, Centered Links & Copyright */}
       <div className="w-full border-t border-border">
         <Container className="py-5 text-center space-y-2.5">
+          <div className="flex justify-center">
+            <Logo size="sm" />
+          </div>
           <div className="flex flex-wrap items-center justify-center gap-6 text-[12px] text-body">
             <Link href="/" className="nav-link-hover inline-block hover:font-bold hover:text-navy transition-colors duration-150">
               Home

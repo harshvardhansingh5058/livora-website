@@ -217,7 +217,7 @@ export default function Header() {
         </div>
 
         {/* 2. Logo Row (sticky on mobile/tablet, scrolls on desktop) */}
-        <header className="livora-outer border-b border-border bg-white sticky top-0 z-40 lg:static">
+        <header className="livora-outer border-b border-border bg-white sticky top-0 z-40 lg:static lg:z-auto">
           <Container className="flex items-center justify-between gap-4 py-5">
             <div className="flex items-center gap-3">
               <button

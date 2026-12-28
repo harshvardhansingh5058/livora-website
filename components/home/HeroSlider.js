@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { motion, useReducedMotion } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
 
 export default function HeroSlider({ sliders = [], baseUrl = '' }) {
+  const prefersReducedMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -38,7 +40,12 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="relative h-[260px] sm:h-[380px] lg:h-[490px] w-full">
+      <motion.div
+        initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
+        animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+        className="relative h-[260px] sm:h-[380px] lg:h-[490px] w-full"
+      >
         {sliders.map((slide, idx) => {
           const isActive = idx === activeIndex;
           const itemHref = slide?.link || '/products';
@@ -70,7 +77,12 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
         })}
 
         {sliders.length > 1 && (
-          <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 flex items-center bg-white border border-border shadow-[0_2px_12px_rgba(10,41,71,0.1)]">
+          <motion.div
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 flex items-center bg-white border border-border shadow-[0_2px_12px_rgba(10,41,71,0.1)]"
+          >
             <button
               type="button"
               onClick={goPrev}
@@ -90,7 +102,7 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
             >
               <FontAwesomeIcon icon={faChevronRight} className="h-3 w-3" />
             </button>
-          </div>
+          </motion.div>
         )}
 
         {sliders.length > 1 && (
@@ -112,7 +124,7 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
             })}
           </div>
         )}
-      </div>
+      </motion.div>
     </section>
   );
 }

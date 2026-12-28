@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { motion, useReducedMotion } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faEye,
@@ -19,6 +20,7 @@ const QuickViewModal = dynamic(
 );
 
 export default function ProductCard({ product, baseUrl = '', onQuickView }) {
+  const prefersReducedMotion = useReducedMotion();
   const { isInWishlist, toggleWishlist, togglingIds } = useWishlist();
   const [imgError, setImgError] = useState(false);
   const [localQuickViewOpen, setLocalQuickViewOpen] = useState(false);
@@ -65,7 +67,13 @@ export default function ProductCard({ product, baseUrl = '', onQuickView }) {
 
   return (
     <>
-      <article className="group flex flex-col overflow-hidden rounded-[2px] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.12)] transition-shadow duration-150">
+      <motion.article
+        initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
+        whileInView={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="group flex flex-col overflow-hidden rounded-[2px] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:shadow-[0_6px_18px_rgba(0,0,0,0.12)] transition-shadow duration-150"
+      >
         {/* Image Frame */}
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-white">
           <Link href={productHref} className="block h-full w-full">
@@ -74,7 +82,7 @@ export default function ProductCard({ product, baseUrl = '', onQuickView }) {
               alt={product.name || 'Furniture product'}
               loading="lazy"
               onError={() => setImgError(true)}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
             />
           </Link>
 
@@ -144,7 +152,7 @@ export default function ProductCard({ product, baseUrl = '', onQuickView }) {
             </div>
           </div>
         </div>
-      </article>
+      </motion.article>
 
       {!onQuickView && localQuickViewOpen && (
         <QuickViewModal

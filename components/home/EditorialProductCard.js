@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { motion, useReducedMotion } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faEye,
@@ -17,6 +18,7 @@ export default function EditorialProductCard({
   baseUrl = '',
   onQuickView,
 }) {
+  const prefersReducedMotion = useReducedMotion();
   const { isInWishlist, toggleWishlist, togglingIds } = useWishlist();
   const [imgError, setImgError] = useState(false);
 
@@ -46,7 +48,13 @@ export default function EditorialProductCard({
     : imageUrl(baseUrl, product.image);
 
   return (
-    <article className="group flex h-full flex-col text-left">
+    <motion.article
+      initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18 }}
+      whileInView={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className="group flex h-full flex-col text-left"
+    >
       <div className="relative aspect-[4/3] w-full overflow-hidden border border-border/80 bg-surface">
         <Link href={productHref} className="block h-full w-full">
           <img
@@ -142,6 +150,6 @@ export default function EditorialProductCard({
           </Link>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

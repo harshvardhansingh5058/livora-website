@@ -114,3 +114,23 @@
 .nav-link-hover:hover {
   animation: navHoverPulse 280ms ease-out forwards;
 }
+
+html[data-livora-intro="pending"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-color: #0A2947;
+  z-index: 190;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-toast-in,
+  .nav-link-hover:hover {
+    animation: none !important;
+  }
+}

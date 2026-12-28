@@ -4,6 +4,7 @@ import './globals.css';
 import Providers from '@/components/Providers';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import Intro from '@/components/Intro';
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -67,6 +68,12 @@ export default function RootLayout({ children }) {
         suppressHydrationWarning
         className="min-h-screen flex flex-col bg-white text-body font-sans text-[14px] font-normal leading-[1.5] antialiased overflow-x-clip"
       >
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(!sessionStorage.getItem('livora_intro_seen')){document.documentElement.dataset.livoraIntro='pending';}}catch(e){}})();`,
+          }}
+        />
+        <Intro />
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-[2px] focus:bg-navy focus:px-4 focus:py-2.5 focus:text-[13px] focus:font-medium focus:text-white"

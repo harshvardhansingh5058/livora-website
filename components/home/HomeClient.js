@@ -12,6 +12,7 @@ import WhyChooseUsSection from '@/components/home/WhyChooseUsSection';
 import TestimonialsSlider from '@/components/home/TestimonialsSlider';
 import FaqPreviewSection from '@/components/home/FaqPreviewSection';
 import HomeSkeleton from '@/components/home/HomeSkeleton';
+import Reveal from '@/components/ui/Reveal';
 import ErrorState from '@/components/ui/ErrorState';
 import EmptyState from '@/components/ui/EmptyState';
 import Container from '@/components/ui/Container';
@@ -105,48 +106,62 @@ export default function HomeClient({
       <HeroSlider sliders={sliders} baseUrl={baseUrls.sliders} />
 
       {/* 2. Three Promo Cards */}
-      <PromoCards
-        categories={categories}
-        featuredProducts={featured}
-        bestSellingProducts={bestSelling}
-        onSaleProducts={onSale}
-        categoryBaseUrl={baseUrls.categories}
-        productBaseUrl={baseUrls.products}
-      />
+      <Reveal>
+        <PromoCards
+          categories={categories}
+          featuredProducts={featured}
+          bestSellingProducts={bestSelling}
+          onSaleProducts={onSale}
+          categoryBaseUrl={baseUrls.categories}
+          productBaseUrl={baseUrls.products}
+        />
+      </Reveal>
 
       {/* 3. Tabbed Product Grid */}
-      <ProductTabsSection
-        featured={featured}
-        newArrivals={newArrivals}
-        onSale={onSale}
-        productBaseUrl={baseUrls.products}
-        onQuickView={setQuickViewProduct}
-      />
+      <Reveal delay={60}>
+        <ProductTabsSection
+          featured={featured}
+          newArrivals={newArrivals}
+          onSale={onSale}
+          productBaseUrl={baseUrls.products}
+          onQuickView={setQuickViewProduct}
+        />
+      </Reveal>
 
       {/* 4. Trending Collection Banner */}
-      <TrendingBanner
-        product={newArrivals[0] || featured[0] || null}
-        productBaseUrl={baseUrls.products}
-      />
+      <Reveal delay={60}>
+        <TrendingBanner
+          product={newArrivals[0] || featured[0] || null}
+          productBaseUrl={baseUrls.products}
+        />
+      </Reveal>
 
       {/* 5. Bestselling Products Carousel */}
-      <BestsellingCarousel
-        products={bestSelling}
-        productBaseUrl={baseUrls.products}
-        onQuickView={setQuickViewProduct}
-      />
+      <Reveal delay={60}>
+        <BestsellingCarousel
+          products={bestSelling}
+          productBaseUrl={baseUrls.products}
+          onQuickView={setQuickViewProduct}
+        />
+      </Reveal>
 
       {/* 6. Features Strip */}
-      <WhyChooseUsSection items={whyChooseUs} baseUrl={baseUrls.whyChooseUs} />
+      <Reveal delay={60}>
+        <WhyChooseUsSection items={whyChooseUs} baseUrl={baseUrls.whyChooseUs} />
+      </Reveal>
 
       {/* 7. Testimonials Slider */}
-      <TestimonialsSlider
-        testimonials={testimonials}
-        baseUrl={baseUrls.testimonials}
-      />
+      <Reveal delay={60}>
+        <TestimonialsSlider
+          testimonials={testimonials}
+          baseUrl={baseUrls.testimonials}
+        />
+      </Reveal>
 
       {/* 8. FAQ Preview */}
-      <FaqPreviewSection faqs={faqs} />
+      <Reveal delay={60}>
+        <FaqPreviewSection faqs={faqs} />
+      </Reveal>
 
       {quickViewProduct && (
         <QuickViewModal

@@ -7,6 +7,7 @@ import HeroRoomTour from '@/components/home/HeroRoomTour';
 import RoomsWalkthrough from '@/components/home/RoomsWalkthrough';
 import PickedThisWeek from '@/components/home/PickedThisWeek';
 import MaterialsShowcase from '@/components/home/MaterialsShowcase';
+import FeaturedProductsSection from '@/components/home/FeaturedProductsSection';
 import TestimonialsSlider from '@/components/home/TestimonialsSlider';
 import FaqPreviewSection from '@/components/home/FaqPreviewSection';
 import HomeSkeleton from '@/components/home/HomeSkeleton';
@@ -104,7 +105,10 @@ export default function HomeClient({
       {/* 4. Interactive Materials & Finishes */}
       <MaterialsShowcase />
 
-      {/* 5. One Large Serif Customer Quote (hidden if empty) */}
+      {/* 5. Featured Products Showcase */}
+      <FeaturedProductsSection onQuickView={setQuickViewProduct} />
+
+      {/* 6. One Large Serif Customer Quote (hidden if empty) */}
       <TestimonialsSlider testimonials={testimonials} />
 
       {/* 6. Compact FAQ (hidden if empty) */}

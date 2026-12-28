@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
-import Container from '@/components/ui/Container';
 
 export default function HeroSlider({ sliders = [], baseUrl = '' }) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -20,9 +19,6 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
   }, [sliders.length, paused]);
 
   if (!sliders || sliders.length === 0) return null;
-
-  const currentSlide = sliders[activeIndex] || sliders[0];
-  const slideHref = currentSlide?.link || '/products';
 
   const goPrev = () => {
     setActiveIndex((prev) => (prev - 1 + sliders.length) % sliders.length);
@@ -42,6 +38,7 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
       <div className="relative h-[260px] sm:h-[360px] lg:h-[460px] w-full flex items-center">
         {sliders.map((slide, idx) => {
           const isActive = idx === activeIndex;
+          const itemHref = slide?.link || '/products';
           return (
             <div
               key={slide._id || idx}
@@ -50,36 +47,24 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
                 isActive ? 'opacity-100 z-0' : 'opacity-0 pointer-events-none'
               }`}
             >
-              <img
-                src={imageUrl(baseUrl, slide.image)}
-                alt={slide.name || 'Livora Furniture'}
-                onError={(e) => {
-                  e.currentTarget.src = PLACEHOLDER_IMAGE;
-                }}
-                className="h-full w-full object-cover"
-              />
+              <Link
+                href={itemHref}
+                tabIndex={isActive ? undefined : -1}
+                aria-label={slide.name || 'View promotion'}
+                className="block h-full w-full"
+              >
+                <img
+                  src={imageUrl(baseUrl, slide.image)}
+                  alt={slide.name || 'Livora Furniture'}
+                  onError={(e) => {
+                    e.currentTarget.src = PLACEHOLDER_IMAGE;
+                  }}
+                  className="h-full w-full object-cover"
+                />
+              </Link>
             </div>
           );
         })}
-
-        <Container className="relative z-10">
-          <div className="max-w-lg rounded-[2px] bg-white/85 p-4 sm:p-6 md:p-8 text-left space-y-2.5 sm:space-y-3">
-            <h1 className="font-serif text-[22px] sm:text-[30px] md:text-[36px] font-bold leading-[1.2] text-navy">
-              {currentSlide?.name || 'Solid wood furniture for everyday living'}
-            </h1>
-            <p className="hidden sm:block text-[13px] text-body leading-[1.5]">
-              Sofas, dining tables, beds, and storage made to order and ready to ship.
-            </p>
-            <div className="pt-1 sm:pt-2">
-              <Link
-                href={slideHref}
-                className="inline-flex items-center justify-center rounded-[2px] border border-navy px-5 py-2.5 sm:px-[28px] sm:py-[12px] text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:bg-navy hover:text-white transition-colors duration-150"
-              >
-                Shop Now
-              </Link>
-            </div>
-          </div>
-        </Container>
 
         {sliders.length > 1 && (
           <>

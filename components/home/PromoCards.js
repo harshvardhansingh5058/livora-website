@@ -75,12 +75,11 @@ export default function PromoCards({
                 }}
                 className="h-full w-full object-cover transition-opacity duration-150 group-hover:opacity-90"
               />
-              <div className="absolute inset-0 bg-navy/45" />
               <div className="absolute top-5 left-5 right-5 text-left">
-                <p className="text-[11px] font-normal text-white/90">
+                <p className="text-[11px] font-normal text-white/95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)]">
                   {card.subtitle}
                 </p>
-                <h2 className="mt-1 font-serif text-[20px] font-bold leading-[1.2] text-white">
+                <h2 className="mt-1 font-serif text-[20px] font-bold leading-[1.2] text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
                   {card.title}
                 </h2>
               </div>

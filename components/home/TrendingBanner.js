@@ -18,7 +18,6 @@ export default function TrendingBanner({ product = null, productBaseUrl = '' }) 
         }}
         className="absolute inset-0 h-full w-full object-cover"
       />
-      <div className="absolute inset-0 bg-white/80" />
 
       <Container className="relative z-10 py-12 md:py-20">
         <div className="max-w-xl space-y-4 text-left">

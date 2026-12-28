@@ -38,15 +38,14 @@ export default function CollectionBanner({
           onError={() => setImgError(true)}
           className="absolute inset-0 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-navy/65" />
 
         <div className="relative z-10 p-6 md:p-8 max-w-2xl space-y-2 text-left">
-          <p className="text-[13px] font-medium text-white/80">{eyebrow}</p>
-          <h1 className="font-serif text-[24px] md:text-[30px] font-bold text-white leading-[1.2]">
+          <p className="text-[13px] font-medium text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">{eyebrow}</p>
+          <h1 className="font-serif text-[24px] md:text-[30px] font-bold text-white leading-[1.2] drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
             {title}
           </h1>
           {description && (
-            <p className="text-[14px] text-white/90 leading-[1.5]">
+            <p className="text-[14px] text-white/95 leading-[1.5] drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
               {description}
             </p>
           )}

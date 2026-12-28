@@ -62,7 +62,7 @@ export default function EditorialProductCard({
             alt={product.name || 'Furniture product'}
             loading="lazy"
             onError={() => setImgError(true)}
-            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
         </Link>
 
@@ -71,7 +71,7 @@ export default function EditorialProductCard({
             Sold out
           </span>
         ) : discountPercent > 0 ? (
-          <span className="absolute left-2.5 top-2.5 bg-navy px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.6px] text-white">
+          <span className="absolute left-2.5 top-2.5 bg-navy px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.6px] text-[#F5ECDC]">
             -{discountPercent}%
           </span>
         ) : null}
@@ -119,12 +119,13 @@ export default function EditorialProductCard({
 
       <div className="flex flex-1 flex-col justify-between gap-2 pt-3">
         <div className="space-y-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.8px] text-muted truncate">
+          <p className="text-[11px] font-medium uppercase tracking-[0.8px] text-[#8C6239] truncate">
             {categoryName}
           </p>
           <h3 className="font-serif text-[15px] md:text-[16px] font-bold text-navy leading-[1.3] line-clamp-2">
-            <Link href={productHref} className="hover:underline underline-offset-4">
-              {product.name}
+            <Link href={productHref} className="relative inline-block">
+              <span>{product.name}</span>
+              <span className="block h-[1.5px] w-full origin-left scale-x-0 bg-navy transition-transform duration-200 group-hover:scale-x-100" />
             </Link>
           </h3>
         </div>

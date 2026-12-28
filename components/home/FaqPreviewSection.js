@@ -3,63 +3,70 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faMinus } from '@fortawesome/free-solid-svg-icons';
+import { faMinus, faPlus } from '@fortawesome/free-solid-svg-icons';
 import Container from '@/components/ui/Container';
 
 export default function FaqPreviewSection({ faqs = [] }) {
-  const [openId, setOpenId] = useState(faqs?.[0]?._id || null);
+  const visibleFaqs = Array.isArray(faqs) ? faqs.slice(0, 4) : [];
+  const [openId, setOpenId] = useState(visibleFaqs[0]?._id || null);
 
-  if (!faqs || faqs.length === 0) return null;
+  if (visibleFaqs.length === 0) return null;
 
   return (
     <section
       aria-label="Frequently asked questions"
-      className="livora-outer py-10 md:py-16"
+      className="livora-outer bg-[#FAF6EE] py-14 md:py-20"
     >
-      <Container className="space-y-6">
-        <div className="flex items-center gap-4">
-          <h2 className="font-serif text-[20px] font-bold text-navy shrink-0">
-            Frequently Asked Questions
-          </h2>
-          <div className="h-px flex-1 bg-border" />
-          <Link
-            href="/frequently-questions"
-            className="text-[13px] font-medium text-navy hover:underline shrink-0"
-          >
-            View all
-          </Link>
-        </div>
+      <Container>
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
+          <div className="lg:col-span-4 text-left space-y-2">
+            <p className="text-[11px] font-bold uppercase tracking-[1.4px] text-[#8C6239]">
+              Questions
+            </p>
+            <h2 className="font-serif text-[26px] md:text-[30px] font-bold text-[#0A2947] leading-[1.15]">
+              Before You Order
+            </h2>
+            <div className="pt-2">
+              <Link
+                href="/frequently-questions"
+                className="inline-block border-b border-[#0A2947] pb-0.5 text-[12px] font-bold uppercase tracking-[0.8px] text-[#0A2947] hover:opacity-75"
+              >
+                All Questions &rarr;
+              </Link>
+            </div>
+          </div>
 
-        <div className="divide-y divide-border border-y border-border bg-white">
-          {faqs.map((faq, idx) => {
-            const key = faq._id || idx;
-            const isOpen = openId === key;
+          <div className="lg:col-span-8 divide-y divide-[#D8CEBE] border-y border-[#D8CEBE] text-left">
+            {visibleFaqs.map((faq, idx) => {
+              const key = faq._id || idx;
+              const isOpen = openId === key;
 
-            return (
-              <div key={key} className="py-4">
-                <button
-                  type="button"
-                  onClick={() => setOpenId(isOpen ? null : key)}
-                  aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-4 text-left cursor-pointer"
-                >
-                  <h3 className="font-serif text-[15px] font-bold text-navy">
-                    {faq.question}
-                  </h3>
-                  <FontAwesomeIcon
-                    icon={isOpen ? faMinus : faPlus}
-                    className="h-3.5 w-3.5 shrink-0 text-body"
-                  />
-                </button>
+              return (
+                <div key={key} className="py-4">
+                  <button
+                    type="button"
+                    onClick={() => setOpenId(isOpen ? null : key)}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center justify-between gap-4 text-left cursor-pointer"
+                  >
+                    <h3 className="font-serif text-[16px] font-bold text-[#0A2947]">
+                      {faq.question}
+                    </h3>
+                    <FontAwesomeIcon
+                      icon={isOpen ? faMinus : faPlus}
+                      className="h-3.5 w-3.5 shrink-0 text-[#8C6239]"
+                    />
+                  </button>
 
-                {isOpen && (
-                  <p className="mt-2.5 pr-8 text-[14px] text-body leading-[1.5]">
-                    {faq.answer}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+                  {isOpen && (
+                    <p className="mt-2.5 pr-8 text-[14px] text-[#555555] leading-[1.6]">
+                      {faq.answer}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </Container>
     </section>

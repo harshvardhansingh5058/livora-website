@@ -5,6 +5,11 @@ const remotePatterns = [
     port: '8000',
     pathname: '/**',
   },
+  {
+    protocol: 'https',
+    hostname: 'res.cloudinary.com',
+    pathname: '/**',
+  },
 ];
 
 // Include configured production API host automatically if provided

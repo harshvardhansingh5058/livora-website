@@ -1,0 +1,110 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { motion, useReducedMotion } from 'motion/react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
+import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
+
+export default function HeroSlider({ sliders = [], baseUrl = '' }) {
+  const prefersReducedMotion = useReducedMotion();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (sliders.length <= 1 || paused) return undefined;
+    const timer = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % sliders.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [sliders.length, paused]);
+
+  if (!sliders || sliders.length === 0) return null;
+
+  const goPrev = () => {
+    setActiveIndex((prev) => (prev - 1 + sliders.length) % sliders.length);
+  };
+
+  const goNext = () => {
+    setActiveIndex((prev) => (prev + 1) % sliders.length);
+  };
+
+  const indexLabel = String(activeIndex + 1).padStart(2, '0');
+  const totalLabel = String(sliders.length).padStart(2, '0');
+
+  return (
+    <section
+      aria-label="Featured promotions"
+      className="relative livora-outer overflow-hidden bg-surface border-b border-border"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <div className="relative h-[280px] sm:h-[380px] lg:h-[490px] w-full">
+        {sliders.map((slide, idx) => {
+          const isActive = idx === activeIndex;
+          const itemHref = slide?.link || '/products';
+          return (
+            <motion.div
+              key={slide._id || idx}
+              aria-hidden={!isActive}
+              initial={prefersReducedMotion ? false : { scale: 1.07 }}
+              animate={
+                prefersReducedMotion
+                  ? { opacity: isActive ? 1 : 0 }
+                  : { scale: isActive ? 1 : 1.04, opacity: isActive ? 1 : 0 }
+              }
+              transition={{
+                scale: { duration: 1.5, ease: [0.22, 1, 0.36, 1] },
+                opacity: { duration: 0.65, ease: 'easeOut' },
+              }}
+              className={`absolute inset-0 ${
+                isActive ? 'z-0' : 'pointer-events-none'
+              }`}
+            >
+              <Link
+                href={itemHref}
+                tabIndex={isActive ? undefined : -1}
+                aria-label={slide.name || 'View promotion'}
+                className="block h-full w-full"
+              >
+                <img
+                  src={imageUrl(baseUrl, slide.image)}
+                  alt={slide.name || 'Featured collection'}
+                  onError={(e) => {
+                    e.currentTarget.src = PLACEHOLDER_IMAGE;
+                  }}
+                  className="h-full w-full object-cover"
+                />
+              </Link>
+            </motion.div>
+          );
+        })}
+
+        {sliders.length > 1 && (
+          <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 flex items-center bg-white border border-border">
+            <button
+              type="button"
+              onClick={goPrev}
+              aria-label="Previous slide"
+              className="flex h-10 w-10 items-center justify-center text-navy hover:bg-navy hover:text-white transition-colors duration-150 cursor-pointer"
+            >
+              <FontAwesomeIcon icon={faChevronLeft} className="h-3 w-3" />
+            </button>
+            <span className="px-3 text-[11px] font-bold tracking-[1px] text-navy tabular-nums border-x border-border">
+              {indexLabel} / {totalLabel}
+            </span>
+            <button
+              type="button"
+              onClick={goNext}
+              aria-label="Next slide"
+              className="flex h-10 w-10 items-center justify-center text-navy hover:bg-navy hover:text-white transition-colors duration-150 cursor-pointer"
+            >
+              <FontAwesomeIcon icon={faChevronRight} className="h-3 w-3" />
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

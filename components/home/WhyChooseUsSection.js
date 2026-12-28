@@ -1,57 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faTruckFast,
-  faRotateLeft,
-  faHeadset,
-  faShieldHalved,
-  faAward,
-  faCouch,
-} from '@fortawesome/free-solid-svg-icons';
 import { imageUrl } from '@/lib/image';
 import Container from '@/components/ui/Container';
 
-const FALLBACK_ICONS = [
-  faTruckFast,
-  faRotateLeft,
-  faHeadset,
-  faShieldHalved,
-  faAward,
-  faCouch,
-];
-
-function FeatureItem({ item, baseUrl, index }) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const hasImage = Boolean(item.image) && !imgFailed;
-  const fallbackIcon = FALLBACK_ICONS[index % FALLBACK_ICONS.length];
+function WhyThumb({ image, heading, baseUrl }) {
+  const [failed, setFailed] = useState(false);
+  if (!image || failed) return null;
 
   return (
-    <div className="flex flex-col items-center text-center px-2">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full border border-navy bg-white text-navy overflow-hidden">
-        {hasImage ? (
-          <img
-            src={imageUrl(baseUrl, item.image)}
-            alt={item.heading || 'Store feature'}
-            loading="lazy"
-            onError={() => setImgFailed(true)}
-            className="h-8 w-8 object-contain"
-          />
-        ) : (
-          <FontAwesomeIcon icon={fallbackIcon} className="h-6 w-6 text-navy" />
-        )}
-      </div>
-
-      <h3 className="mt-4 font-serif text-[16px] font-bold text-navy leading-[1.2]">
-        {item.heading}
-      </h3>
-
-      {item.description && (
-        <p className="mt-2 max-w-[280px] text-[13px] text-body leading-[1.5]">
-          {item.description}
-        </p>
-      )}
+    <div className="h-14 w-16 shrink-0 overflow-hidden border border-border bg-surface">
+      <img
+        src={imageUrl(baseUrl, image)}
+        alt={heading || 'Feature'}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="h-full w-full object-cover"
+      />
     </div>
   );
 }
@@ -62,18 +27,61 @@ export default function WhyChooseUsSection({ items = [], baseUrl = '' }) {
   return (
     <section
       aria-label="Why choose Livora"
-      className="livora-outer border-y border-border bg-surface py-10 md:py-16"
+      className="livora-outer border-y border-border bg-white py-12 md:py-20"
     >
       <Container>
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-          {items.slice(0, 6).map((item, idx) => (
-            <FeatureItem
-              key={item._id || idx}
-              item={item}
-              baseUrl={baseUrl}
-              index={idx}
-            />
-          ))}
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12 items-stretch">
+          {/* Left Navy Craft Statement */}
+          <div className="lg:col-span-5 flex flex-col justify-between gap-8 bg-navy p-8 md:p-10 text-left text-[#F5ECDC]">
+            <div className="space-y-4">
+              <p className="text-[11px] font-bold uppercase tracking-[1.4px] text-[#9CAF88]">
+                Why Livora
+              </p>
+              <h2 className="font-serif text-[26px] md:text-[32px] font-bold leading-[1.18] text-[#F5ECDC]">
+                Craft &amp; Care
+              </h2>
+              <p className="text-[14px] leading-[1.65] text-[#E8D8BC]/90">
+                Built around honest materials, direct delivery, and support you
+                can reach.
+              </p>
+            </div>
+
+            <div className="border-t border-[#8C6239]/50 pt-4 text-[12px] uppercase tracking-[1px] text-[#E8D8BC]">
+              {String(Math.min(items.length, 6)).padStart(2, '0')} Highlights
+            </div>
+          </div>
+
+          {/* Right Numbered API Items */}
+          <div className="lg:col-span-7 divide-y divide-border border-y border-border flex flex-col justify-center">
+            {items.slice(0, 6).map((item, idx) => (
+              <div
+                key={item._id || idx}
+                className="flex items-center justify-between gap-4 py-5 text-left"
+              >
+                <div className="flex items-baseline gap-4 min-w-0">
+                  <span className="font-serif text-[18px] font-bold text-[#8C6239] tabular-nums shrink-0">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <div className="space-y-1 min-w-0">
+                    <h3 className="font-serif text-[18px] font-bold text-navy leading-[1.25]">
+                      {item.heading}
+                    </h3>
+                    {item.description && (
+                      <p className="text-[13px] md:text-[14px] text-body leading-[1.6]">
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <WhyThumb
+                  image={item.image}
+                  heading={item.heading}
+                  baseUrl={baseUrl}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </Container>
     </section>

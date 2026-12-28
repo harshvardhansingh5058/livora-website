@@ -16,7 +16,7 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
     if (sliders.length <= 1 || paused) return undefined;
     const timer = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % sliders.length);
-    }, 5500);
+    }, 6000);
     return () => clearInterval(timer);
   }, [sliders.length, paused]);
 
@@ -40,21 +40,26 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <motion.div
-        initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
-        animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-        transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-        className="relative h-[260px] sm:h-[380px] lg:h-[490px] w-full"
-      >
+      <div className="relative h-[280px] sm:h-[380px] lg:h-[490px] w-full">
         {sliders.map((slide, idx) => {
           const isActive = idx === activeIndex;
           const itemHref = slide?.link || '/products';
           return (
-            <div
+            <motion.div
               key={slide._id || idx}
               aria-hidden={!isActive}
-              className={`absolute inset-0 transition-opacity duration-700 ease-out ${
-                isActive ? 'opacity-100 z-0' : 'opacity-0 pointer-events-none'
+              initial={prefersReducedMotion ? false : { scale: 1.07 }}
+              animate={
+                prefersReducedMotion
+                  ? { opacity: isActive ? 1 : 0 }
+                  : { scale: isActive ? 1 : 1.04, opacity: isActive ? 1 : 0 }
+              }
+              transition={{
+                scale: { duration: 1.5, ease: [0.22, 1, 0.36, 1] },
+                opacity: { duration: 0.65, ease: 'easeOut' },
+              }}
+              className={`absolute inset-0 ${
+                isActive ? 'z-0' : 'pointer-events-none'
               }`}
             >
               <Link
@@ -65,24 +70,19 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
               >
                 <img
                   src={imageUrl(baseUrl, slide.image)}
-                  alt={slide.name || 'Livora Furniture'}
+                  alt={slide.name || 'Featured collection'}
                   onError={(e) => {
                     e.currentTarget.src = PLACEHOLDER_IMAGE;
                   }}
                   className="h-full w-full object-cover"
                 />
               </Link>
-            </div>
+            </motion.div>
           );
         })}
 
         {sliders.length > 1 && (
-          <motion.div
-            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
-            animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 flex items-center bg-white border border-border shadow-[0_2px_12px_rgba(10,41,71,0.1)]"
-          >
+          <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 flex items-center bg-white border border-border">
             <button
               type="button"
               onClick={goPrev}
@@ -102,29 +102,9 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
             >
               <FontAwesomeIcon icon={faChevronRight} className="h-3 w-3" />
             </button>
-          </motion.div>
-        )}
-
-        {sliders.length > 1 && (
-          <div className="absolute bottom-0 left-0 right-0 z-20 flex h-[3px]">
-            {sliders.map((slide, idx) => {
-              const isActive = idx === activeIndex;
-              return (
-                <button
-                  key={slide._id || idx}
-                  type="button"
-                  onClick={() => setActiveIndex(idx)}
-                  aria-label={`Go to slide ${idx + 1}`}
-                  aria-current={isActive ? 'true' : undefined}
-                  className={`flex-1 transition-colors duration-300 cursor-pointer ${
-                    isActive ? 'bg-navy' : 'bg-white/60 hover:bg-navy/40'
-                  }`}
-                />
-              );
-            })}
           </div>
         )}
-      </motion.div>
+      </div>
     </section>
   );
 }

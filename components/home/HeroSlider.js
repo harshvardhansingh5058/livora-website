@@ -14,7 +14,7 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
     if (sliders.length <= 1 || paused) return undefined;
     const timer = setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % sliders.length);
-    }, 5000);
+    }, 5500);
     return () => clearInterval(timer);
   }, [sliders.length, paused]);
 
@@ -28,6 +28,9 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
     setActiveIndex((prev) => (prev + 1) % sliders.length);
   };
 
+  const indexLabel = String(activeIndex + 1).padStart(2, '0');
+  const totalLabel = String(sliders.length).padStart(2, '0');
+
   return (
     <section
       aria-label="Featured promotions"
@@ -35,7 +38,7 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="relative h-[260px] sm:h-[360px] lg:h-[460px] w-full flex items-center">
+      <div className="relative h-[260px] sm:h-[380px] lg:h-[490px] w-full">
         {sliders.map((slide, idx) => {
           const isActive = idx === activeIndex;
           const itemHref = slide?.link || '/products';
@@ -43,7 +46,7 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
             <div
               key={slide._id || idx}
               aria-hidden={!isActive}
-              className={`absolute inset-0 transition-opacity duration-500 ${
+              className={`absolute inset-0 transition-opacity duration-700 ease-out ${
                 isActive ? 'opacity-100 z-0' : 'opacity-0 pointer-events-none'
               }`}
             >
@@ -67,44 +70,47 @@ export default function HeroSlider({ sliders = [], baseUrl = '' }) {
         })}
 
         {sliders.length > 1 && (
-          <>
+          <div className="absolute bottom-4 right-4 sm:bottom-6 sm:right-6 z-20 flex items-center bg-white border border-border shadow-[0_2px_12px_rgba(10,41,71,0.1)]">
             <button
               type="button"
               onClick={goPrev}
               aria-label="Previous slide"
-              className="hidden sm:flex absolute left-3 md:left-6 top-1/2 z-20 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-[2px] border border-border bg-white/90 text-navy hover:bg-navy hover:text-white hover:border-navy transition-colors duration-150 cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center text-navy hover:bg-navy hover:text-white transition-colors duration-150 cursor-pointer"
             >
-              <FontAwesomeIcon icon={faChevronLeft} className="h-3.5 w-3.5" />
+              <FontAwesomeIcon icon={faChevronLeft} className="h-3 w-3" />
             </button>
+            <span className="px-3 text-[11px] font-bold tracking-[1px] text-navy tabular-nums border-x border-border">
+              {indexLabel} / {totalLabel}
+            </span>
             <button
               type="button"
               onClick={goNext}
               aria-label="Next slide"
-              className="hidden sm:flex absolute right-3 md:right-6 top-1/2 z-20 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-[2px] border border-border bg-white/90 text-navy hover:bg-navy hover:text-white hover:border-navy transition-colors duration-150 cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center text-navy hover:bg-navy hover:text-white transition-colors duration-150 cursor-pointer"
             >
-              <FontAwesomeIcon icon={faChevronRight} className="h-3.5 w-3.5" />
+              <FontAwesomeIcon icon={faChevronRight} className="h-3 w-3" />
             </button>
+          </div>
+        )}
 
-            <div className="absolute bottom-3 sm:bottom-4 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2">
-              {sliders.map((slide, idx) => {
-                const isActive = idx === activeIndex;
-                return (
-                  <button
-                    key={slide._id || idx}
-                    type="button"
-                    onClick={() => setActiveIndex(idx)}
-                    aria-label={`Go to slide ${idx + 1}`}
-                    aria-current={isActive ? 'true' : undefined}
-                    className={`h-2.5 w-2.5 rounded-full transition-colors duration-150 cursor-pointer ${
-                      isActive
-                        ? 'bg-navy'
-                        : 'bg-white border border-navy/40 hover:bg-navy/50'
-                    }`}
-                  />
-                );
-              })}
-            </div>
-          </>
+        {sliders.length > 1 && (
+          <div className="absolute bottom-0 left-0 right-0 z-20 flex h-[3px]">
+            {sliders.map((slide, idx) => {
+              const isActive = idx === activeIndex;
+              return (
+                <button
+                  key={slide._id || idx}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={`Go to slide ${idx + 1}`}
+                  aria-current={isActive ? 'true' : undefined}
+                  className={`flex-1 transition-colors duration-300 cursor-pointer ${
+                    isActive ? 'bg-navy' : 'bg-white/60 hover:bg-navy/40'
+                  }`}
+                />
+              );
+            })}
+          </div>
         )}
       </div>
     </section>

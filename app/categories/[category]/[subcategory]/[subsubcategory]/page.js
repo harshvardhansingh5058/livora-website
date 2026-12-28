@@ -101,7 +101,7 @@ export default async function SubSubCategoryPage({ params, searchParams }) {
       : catBaseUrl;
 
   return (
-    <section className="livora-outer py-10 md:py-16">
+    <section className="livora-outer py-8 md:py-12">
       <Container className="space-y-8">
         <Breadcrumb
           items={[
@@ -120,6 +120,7 @@ export default async function SubSubCategoryPage({ params, searchParams }) {
           title={subSubCategory.name}
           image={bannerImage}
           baseUrl={bannerBaseUrl}
+          totalCount={productBundle.initialPaginate?.total_records}
         />
 
         <Suspense fallback={<ProductsPageSkeleton />}>

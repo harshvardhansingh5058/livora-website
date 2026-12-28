@@ -2,7 +2,37 @@
 
 import { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faChevronDown, faMinus, faPlus } from '@fortawesome/free-solid-svg-icons';
+
+function FilterSection({ title, defaultOpen = true, activeCount = 0, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+
+  return (
+    <div className="border-b border-border py-4 first:pt-0">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-2 text-left cursor-pointer group"
+      >
+        <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[1px] text-navy">
+          <span>{title}</span>
+          {activeCount > 0 && (
+            <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-navy px-1 text-[10px] font-bold leading-none text-white">
+              {activeCount}
+            </span>
+          )}
+        </span>
+        <FontAwesomeIcon
+          icon={open ? faMinus : faPlus}
+          className="h-2.5 w-2.5 text-muted group-hover:text-navy transition-colors duration-150"
+        />
+      </button>
+
+      {open && <div className="pt-3.5">{children}</div>}
+    </div>
+  );
+}
 
 export default function FilterSidebar({
   filters,
@@ -101,27 +131,31 @@ export default function FilterSidebar({
     onUpdateFilters({ [key]: nextValue });
   };
 
+  const priceActiveCount =
+    (filters.min_price ? 1 : 0) + (filters.max_price ? 1 : 0);
+
   return (
-    <div className="space-y-6 text-left">
-      <div className="flex items-center justify-between border-b border-border pb-3">
+    <div className="text-left">
+      <div className="flex items-center justify-between border-b-2 border-navy pb-3 mb-4">
         <h2 className="font-serif text-[16px] font-bold text-navy">Filters</h2>
         {hasActiveFilters && (
           <button
             type="button"
             onClick={onClearAll}
-            className="nav-link-hover inline-block text-[13px] font-medium text-navy hover:font-bold hover:underline cursor-pointer"
+            className="text-[12px] font-medium text-navy underline-offset-4 hover:underline cursor-pointer"
           >
-            Clear all
+            Reset all
           </button>
         )}
       </div>
 
       {/* Categories Tree */}
       {!hideCategories && categoryTree.length > 0 && (
-        <div className="space-y-2.5 border-b border-border pb-5">
-          <h3 className="font-serif text-[14px] font-bold text-navy">
-            Categories
-          </h3>
+        <FilterSection
+          title="Categories"
+          defaultOpen
+          activeCount={filters.category_slug ? 1 : 0}
+        >
           <ul className="space-y-1 text-[13px]">
             {categoryTree.map((cat) => {
               const hasSubs = cat.subCategories?.length > 0;
@@ -134,10 +168,10 @@ export default function FilterSidebar({
                     <button
                       type="button"
                       onClick={() => handleSelectCategory(cat.slug)}
-                      className={`nav-link-hover origin-left flex-1 py-1 text-left transition-colors duration-150 cursor-pointer ${
+                      className={`flex-1 py-1 text-left transition-colors duration-150 cursor-pointer ${
                         isCatActive
                           ? 'font-bold text-navy'
-                          : 'text-body hover:font-bold hover:text-navy'
+                          : 'text-body hover:text-navy'
                       }`}
                     >
                       {cat.name}
@@ -149,7 +183,7 @@ export default function FilterSidebar({
                           setExpandedCatSlug(isCatExpanded ? null : cat.slug)
                         }
                         aria-label={`Expand ${cat.name}`}
-                        className="nav-link-hover p-1.5 text-muted hover:text-navy cursor-pointer"
+                        className="p-1.5 text-muted hover:text-navy cursor-pointer"
                       >
                         <FontAwesomeIcon
                           icon={faChevronDown}
@@ -177,10 +211,10 @@ export default function FilterSidebar({
                                 onClick={() =>
                                   handleSelectSubCategory(cat.slug, sub.slug)
                                 }
-                                className={`nav-link-hover origin-left flex-1 py-1 text-left text-[13px] transition-colors duration-150 cursor-pointer ${
+                                className={`flex-1 py-1 text-left text-[13px] transition-colors duration-150 cursor-pointer ${
                                   isSubActive
                                     ? 'font-bold text-navy'
-                                    : 'text-body hover:font-bold hover:text-navy'
+                                    : 'text-body hover:text-navy'
                                 }`}
                               >
                                 {sub.name}
@@ -192,7 +226,7 @@ export default function FilterSidebar({
                                     setExpandedSubSlug(isSubExpanded ? null : sub.slug)
                                   }
                                   aria-label={`Expand ${sub.name}`}
-                                  className="nav-link-hover p-1 text-muted hover:text-navy cursor-pointer"
+                                  className="p-1 text-muted hover:text-navy cursor-pointer"
                                 >
                                   <FontAwesomeIcon
                                     icon={faChevronDown}
@@ -220,10 +254,10 @@ export default function FilterSidebar({
                                             subSub.slug
                                           )
                                         }
-                                        className={`nav-link-hover origin-left block py-0.5 text-left text-[12px] transition-colors duration-150 cursor-pointer ${
+                                        className={`block py-0.5 text-left text-[12px] transition-colors duration-150 cursor-pointer ${
                                           isSubSubActive
                                             ? 'font-bold text-navy'
-                                            : 'text-body hover:font-bold hover:text-navy'
+                                            : 'text-body hover:text-navy'
                                         }`}
                                       >
                                         {subSub.name}
@@ -242,62 +276,64 @@ export default function FilterSidebar({
               );
             })}
           </ul>
-        </div>
+        </FilterSection>
       )}
 
       {/* Price Range */}
-      <form
-        onSubmit={handlePriceSubmit}
-        className="space-y-3 border-b border-border pb-5"
+      <FilterSection
+        title="Price (Rs.)"
+        defaultOpen
+        activeCount={priceActiveCount > 0 ? 1 : 0}
       >
-        <h3 className="font-serif text-[14px] font-bold text-navy">
-          Price Range (Rs.)
-        </h3>
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label htmlFor="min-price" className="sr-only">
-              Minimum price
-            </label>
-            <input
-              id="min-price"
-              type="number"
-              min="0"
-              inputMode="numeric"
-              value={minPriceInput}
-              onChange={(e) => setMinPriceInput(e.target.value)}
-              placeholder="Min"
-              className="h-10 w-full rounded-[2px] border border-border bg-white px-3 text-[13px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
-            />
+        <form onSubmit={handlePriceSubmit} className="space-y-2.5">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+            <div>
+              <label htmlFor="min-price" className="sr-only">
+                Minimum price
+              </label>
+              <input
+                id="min-price"
+                type="number"
+                min="0"
+                inputMode="numeric"
+                value={minPriceInput}
+                onChange={(e) => setMinPriceInput(e.target.value)}
+                placeholder="Min"
+                className="h-9 w-full border border-border bg-white px-2.5 text-[13px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
+              />
+            </div>
+            <span className="text-[12px] text-muted">&ndash;</span>
+            <div>
+              <label htmlFor="max-price" className="sr-only">
+                Maximum price
+              </label>
+              <input
+                id="max-price"
+                type="number"
+                min="0"
+                inputMode="numeric"
+                value={maxPriceInput}
+                onChange={(e) => setMaxPriceInput(e.target.value)}
+                placeholder="Max"
+                className="h-9 w-full border border-border bg-white px-2.5 text-[13px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
+              />
+            </div>
           </div>
-          <div>
-            <label htmlFor="max-price" className="sr-only">
-              Maximum price
-            </label>
-            <input
-              id="max-price"
-              type="number"
-              min="0"
-              inputMode="numeric"
-              value={maxPriceInput}
-              onChange={(e) => setMaxPriceInput(e.target.value)}
-              placeholder="Max"
-              className="h-10 w-full rounded-[2px] border border-border bg-white px-3 text-[13px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
-            />
-          </div>
-        </div>
-        <button
-          type="submit"
-          className="nav-link-hover h-10 w-full rounded-[2px] border border-navy bg-white px-4 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:bg-navy hover:font-bold hover:text-white transition-colors duration-150 cursor-pointer"
-        >
-          Apply Price
-        </button>
-      </form>
+          <button
+            type="submit"
+            className="h-9 w-full bg-navy px-4 text-[11px] font-medium uppercase tracking-[0.8px] text-white hover:bg-navy-hover transition-colors duration-150 cursor-pointer"
+          >
+            Apply
+          </button>
+        </form>
+      </FilterSection>
 
       {/* Availability */}
-      <div className="space-y-2.5 border-b border-border pb-5">
-        <h3 className="font-serif text-[14px] font-bold text-navy">
-          Availability
-        </h3>
+      <FilterSection
+        title="Availability"
+        defaultOpen
+        activeCount={filters.in_stock === 'true' ? 1 : 0}
+      >
         <button
           type="button"
           onClick={() =>
@@ -306,10 +342,10 @@ export default function FilterSidebar({
             })
           }
           aria-pressed={filters.in_stock === 'true'}
-          className="group flex w-full items-center gap-2.5 py-1 text-left text-[13px] cursor-pointer"
+          className="group flex w-full items-center gap-2.5 py-0.5 text-left text-[13px] cursor-pointer"
         >
           <span
-            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border transition-colors duration-150 ${
+            className={`flex h-4 w-4 shrink-0 items-center justify-center border transition-colors duration-150 ${
               filters.in_stock === 'true'
                 ? 'border-navy bg-navy text-white'
                 : 'border-border-tab bg-white group-hover:border-navy'
@@ -320,23 +356,24 @@ export default function FilterSidebar({
             )}
           </span>
           <span
-            className={`nav-link-hover origin-left transition-colors duration-150 ${
+            className={
               filters.in_stock === 'true'
-                ? 'font-bold text-navy'
-                : 'text-body group-hover:font-bold group-hover:text-navy'
-            }`}
+                ? 'font-medium text-navy'
+                : 'text-body group-hover:text-navy'
+            }
           >
             In Stock Only
           </span>
         </button>
-      </div>
+      </FilterSection>
 
       {/* Brands */}
       {!hideBrands && brands.length > 0 && (
-        <div className="space-y-2.5 border-b border-border pb-5">
-          <h3 className="font-serif text-[14px] font-bold text-navy">
-            Brands
-          </h3>
+        <FilterSection
+          title="Brands"
+          defaultOpen
+          activeCount={filters.brand_slug ? 1 : 0}
+        >
           <ul className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
             {brands.map((brand) => {
               const selected = filters.brand_slug === brand.slug;
@@ -345,10 +382,10 @@ export default function FilterSidebar({
                   <button
                     type="button"
                     onClick={() => toggleSingleFilter('brand_slug', brand.slug)}
-                    className="group flex w-full items-center gap-2.5 py-1 text-left text-[13px] cursor-pointer"
+                    className="group flex w-full items-center gap-2.5 py-0.5 text-left text-[13px] cursor-pointer"
                   >
                     <span
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border transition-colors duration-150 ${
+                      className={`flex h-4 w-4 shrink-0 items-center justify-center border transition-colors duration-150 ${
                         selected
                           ? 'border-navy bg-navy text-white'
                           : 'border-border-tab bg-white group-hover:border-navy'
@@ -357,11 +394,11 @@ export default function FilterSidebar({
                       {selected && <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" />}
                     </span>
                     <span
-                      className={`nav-link-hover origin-left transition-colors duration-150 ${
+                      className={
                         selected
-                          ? 'font-bold text-navy'
-                          : 'text-body group-hover:font-bold group-hover:text-navy'
-                      }`}
+                          ? 'font-medium text-navy'
+                          : 'text-body group-hover:text-navy'
+                      }
                     >
                       {brand.name}
                     </span>
@@ -370,15 +407,16 @@ export default function FilterSidebar({
               );
             })}
           </ul>
-        </div>
+        </FilterSection>
       )}
 
       {/* Materials */}
       {materials.length > 0 && (
-        <div className="space-y-2.5 border-b border-border pb-5">
-          <h3 className="font-serif text-[14px] font-bold text-navy">
-            Materials
-          </h3>
+        <FilterSection
+          title="Materials"
+          defaultOpen
+          activeCount={filters.material ? 1 : 0}
+        >
           <ul className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
             {materials.map((mat) => {
               const value = mat.slug || mat.title || mat._id;
@@ -394,10 +432,10 @@ export default function FilterSidebar({
                     onClick={() =>
                       onUpdateFilters({ material: selected ? '' : value })
                     }
-                    className="group flex w-full items-center gap-2.5 py-1 text-left text-[13px] cursor-pointer"
+                    className="group flex w-full items-center gap-2.5 py-0.5 text-left text-[13px] cursor-pointer"
                   >
                     <span
-                      className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border transition-colors duration-150 ${
+                      className={`flex h-4 w-4 shrink-0 items-center justify-center border transition-colors duration-150 ${
                         selected
                           ? 'border-navy bg-navy text-white'
                           : 'border-border-tab bg-white group-hover:border-navy'
@@ -406,11 +444,11 @@ export default function FilterSidebar({
                       {selected && <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" />}
                     </span>
                     <span
-                      className={`nav-link-hover origin-left transition-colors duration-150 ${
+                      className={
                         selected
-                          ? 'font-bold text-navy'
-                          : 'text-body group-hover:font-bold group-hover:text-navy'
-                      }`}
+                          ? 'font-medium text-navy'
+                          : 'text-body group-hover:text-navy'
+                      }
                     >
                       {mat.title}
                     </span>
@@ -419,15 +457,16 @@ export default function FilterSidebar({
               );
             })}
           </ul>
-        </div>
+        </FilterSection>
       )}
 
       {/* Colours */}
       {colours.length > 0 && (
-        <div className="space-y-2.5">
-          <h3 className="font-serif text-[14px] font-bold text-navy">
-            Colours
-          </h3>
+        <FilterSection
+          title="Colours"
+          defaultOpen
+          activeCount={filters.colour ? 1 : 0}
+        >
           <div className="flex flex-wrap gap-2">
             {colours.map((col) => {
               const value = col.slug || col.name || col._id;
@@ -446,14 +485,16 @@ export default function FilterSidebar({
                   title={col.name}
                   aria-label={`Filter by colour ${col.name}`}
                   aria-pressed={selected}
-                  className={`nav-link-hover inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 text-[12px] transition-colors duration-150 cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 border px-2.5 py-1 text-[12px] transition-colors duration-150 cursor-pointer ${
                     selected
-                      ? 'border-navy bg-surface font-bold text-navy'
-                      : 'border-border bg-white text-body hover:border-navy hover:font-bold hover:text-navy'
+                      ? 'border-navy bg-navy text-white font-medium'
+                      : 'border-border bg-white text-body hover:border-navy hover:text-navy'
                   }`}
                 >
                   <span
-                    className="h-3 w-3 rounded-full border border-border-tab shrink-0"
+                    className={`h-3 w-3 rounded-full shrink-0 border ${
+                      selected ? 'border-white/70' : 'border-border-tab'
+                    }`}
                     style={{ backgroundColor: col.code || '#0A2947' }}
                   />
                   <span>{col.name}</span>
@@ -461,7 +502,7 @@ export default function FilterSidebar({
               );
             })}
           </div>
-        </div>
+        </FilterSection>
       )}
     </div>
   );

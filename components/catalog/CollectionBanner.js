@@ -9,20 +9,34 @@ export default function CollectionBanner({
   description = '',
   image = '',
   baseUrl = '',
+  totalCount = null,
 }) {
   const [imgError, setImgError] = useState(false);
   const hasImage = Boolean(image) && !imgError;
+  const countLabel =
+    typeof totalCount === 'number' && totalCount >= 0
+      ? `${totalCount} ${totalCount === 1 ? 'item' : 'items'}`
+      : '';
 
   if (!hasImage) {
     return (
-      <section className="border-b border-border pb-5 text-left space-y-2">
-        <p className="text-[13px] font-medium text-muted">{eyebrow}</p>
-        <h1 className="font-serif text-[24px] md:text-[30px] font-bold text-navy leading-[1.2]">
-          {title}
-        </h1>
-        {description && (
-          <p className="max-w-2xl text-[14px] text-body leading-[1.5]">
-            {description}
+      <section className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between border-t-2 border-navy border-b border-border py-5 md:py-6 text-left">
+        <div className="space-y-1">
+          <p className="text-[11px] font-bold uppercase tracking-[1.2px] text-muted">
+            {eyebrow}
+          </p>
+          <h1 className="font-serif text-[26px] md:text-[32px] font-bold text-navy leading-[1.15]">
+            {title}
+          </h1>
+          {description && (
+            <p className="max-w-2xl text-[13px] md:text-[14px] text-body leading-[1.55]">
+              {description}
+            </p>
+          )}
+        </div>
+        {countLabel && (
+          <p className="shrink-0 text-[12px] font-medium uppercase tracking-[0.8px] text-muted tabular-nums">
+            {countLabel}
           </p>
         )}
       </section>
@@ -30,8 +44,8 @@ export default function CollectionBanner({
   }
 
   return (
-    <section className="relative overflow-hidden rounded-[2px] border border-border bg-surface">
-      <div className="relative min-h-[180px] sm:min-h-[220px] flex items-center">
+    <section className="relative overflow-hidden border border-border bg-surface text-left">
+      <div className="relative h-[190px] sm:h-[230px] md:h-[260px] w-full flex items-end">
         <img
           src={imageUrl(baseUrl, image) || PLACEHOLDER_IMAGE}
           alt={title}
@@ -39,16 +53,30 @@ export default function CollectionBanner({
           className="absolute inset-0 h-full w-full object-cover"
         />
 
-        <div className="relative z-10 p-6 md:p-8 max-w-2xl space-y-2 text-left">
-          <p className="text-[13px] font-medium text-white/90 drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">{eyebrow}</p>
-          <h1 className="font-serif text-[24px] md:text-[30px] font-bold text-white leading-[1.2] drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
-            {title}
-          </h1>
-          {description && (
-            <p className="text-[14px] text-white/95 leading-[1.5] drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]">
-              {description}
-            </p>
-          )}
+        <div className="relative z-10 p-3 sm:p-4">
+          <div className="inline-flex flex-col gap-0.5 border-l-[3px] border-navy bg-white px-4 py-2.5 sm:px-5 sm:py-3 shadow-[0_2px_12px_rgba(10,41,71,0.12)] max-w-[90vw] sm:max-w-sm">
+            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[1px] text-muted">
+              <span>{eyebrow}</span>
+              {countLabel && (
+                <>
+                  <span className="text-border" aria-hidden="true">
+                    /
+                  </span>
+                  <span className="text-navy/75 tabular-nums">{countLabel}</span>
+                </>
+              )}
+            </div>
+
+            <h1 className="font-serif text-[20px] sm:text-[24px] font-bold text-navy leading-[1.15]">
+              {title}
+            </h1>
+
+            {description && (
+              <p className="text-[12px] text-body leading-[1.4] line-clamp-1">
+                {description}
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </section>

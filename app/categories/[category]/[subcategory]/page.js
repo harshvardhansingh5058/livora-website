@@ -71,16 +71,17 @@ export default async function SubCategoryPage({ params, searchParams }) {
     sub_category_slug: subCategory.slug,
   };
 
-  const [{ items: subSubCategories }, productBundle] = await Promise.all([
-    fetchSubSubCategoriesForSubCategory(category.slug, subCategory.slug),
-    fetchScopedProductsAndFilters(lockedScope, resolvedSearch),
-  ]);
+  const [{ items: subSubCategories, baseUrl: subSubBaseUrl }, productBundle] =
+    await Promise.all([
+      fetchSubSubCategoriesForSubCategory(category.slug, subCategory.slug),
+      fetchScopedProductsAndFilters(lockedScope, resolvedSearch),
+    ]);
 
   const bannerImage = subCategory.image || category.image;
   const bannerBaseUrl = subCategory.image ? subBaseUrl : catBaseUrl;
 
   return (
-    <section className="livora-outer py-10 md:py-16">
+    <section className="livora-outer py-8 md:py-12">
       <Container className="space-y-8">
         <Breadcrumb
           items={[
@@ -95,21 +96,39 @@ export default async function SubCategoryPage({ params, searchParams }) {
           title={subCategory.name}
           image={bannerImage}
           baseUrl={bannerBaseUrl}
+          totalCount={productBundle.initialPaginate?.total_records}
         />
 
         {subSubCategories.length > 0 && (
-          <section aria-label="Sub-subcategories" className="space-y-3 text-left">
-            <h2 className="font-serif text-[16px] font-bold text-navy">
-              {subCategory.name}
-            </h2>
-            <div className="flex flex-wrap gap-2">
+          <section
+            aria-label="Sub-subcategories"
+            className="flex flex-col gap-3 border-b border-border pb-6 text-left sm:flex-row sm:items-center sm:gap-5"
+          >
+            <span className="shrink-0 text-[11px] font-bold uppercase tracking-[1px] text-muted">
+              Browse in {subCategory.name}
+            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
               {subSubCategories.map((subSub) => (
                 <Link
                   key={subSub._id}
                   href={`/categories/${category.slug}/${subCategory.slug}/${subSub.slug}`}
-                  className="inline-flex items-center rounded-[2px] border border-navy bg-white px-4 py-2 text-[12px] font-medium uppercase tracking-[0.5px] text-navy hover:bg-navy hover:text-white transition-colors duration-150"
+                  className="group inline-flex items-center gap-2.5 border border-border bg-white px-3 py-1.5 text-[13px] font-medium text-navy hover:border-navy hover:bg-surface transition-colors duration-150"
                 >
-                  {subSub.name}
+                  {subSub.image && (
+                    <img
+                      src={imageUrl(subSubBaseUrl, subSub.image)}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-7 w-7 shrink-0 border border-border bg-surface object-cover"
+                    />
+                  )}
+                  <span>{subSub.name}</span>
+                  <span
+                    aria-hidden="true"
+                    className="text-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-navy"
+                  >
+                    &rarr;
+                  </span>
                 </Link>
               ))}
             </div>

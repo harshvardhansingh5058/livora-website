@@ -62,7 +62,7 @@ export default async function BrandDetailPage({ params, searchParams }) {
   );
 
   return (
-    <section className="livora-outer py-10 md:py-16">
+    <section className="livora-outer py-8 md:py-12">
       <Container className="space-y-8">
         <Breadcrumb
           items={[
@@ -77,6 +77,7 @@ export default async function BrandDetailPage({ params, searchParams }) {
           description={brand.description}
           image={brand.image}
           baseUrl={baseUrl}
+          totalCount={productBundle.initialPaginate?.total_records}
         />
 
         <Suspense fallback={<ProductsPageSkeleton />}>

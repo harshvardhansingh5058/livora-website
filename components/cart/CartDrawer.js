@@ -68,7 +68,7 @@ export default function CartDrawer() {
   return (
     <div
       aria-hidden={!drawerOpen}
-      className={`fixed inset-0 z-50 transition-opacity duration-300 ${
+      className={`hidden lg:block fixed inset-0 z-50 transition-opacity duration-300 ${
         drawerOpen
           ? 'pointer-events-auto opacity-100'
           : 'pointer-events-none opacity-0'

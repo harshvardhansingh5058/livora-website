@@ -278,8 +278,14 @@ export default function Header() {
 
               <button
                 type="button"
-                onClick={openDrawer}
-                aria-label={`Open cart (${cartCount} items)`}
+                onClick={() => {
+                  if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+                    openDrawer();
+                  } else {
+                    router.push('/cart');
+                  }
+                }}
+                aria-label={`Cart (${cartCount} items)`}
                 className="nav-link-hover relative inline-flex h-10 w-10 items-center justify-center rounded-[2px] border border-border bg-white text-navy hover:border-navy transition-colors duration-150 cursor-pointer"
               >
                 <FontAwesomeIcon

@@ -1,8 +1,11 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRight, faBoxOpen } from '@fortawesome/free-solid-svg-icons';
+import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/format';
 import { PLACEHOLDER_IMAGE } from '@/lib/image';
@@ -35,7 +38,26 @@ function getStatusBadgeClass(status) {
 }
 
 export default function OrdersPage() {
+  const router = useRouter();
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const { orders, hydrated } = useCart();
+
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      router.replace('/login?redirect=/orders');
+    }
+  }, [authLoading, isAuthenticated, router]);
+
+  if (authLoading || !isAuthenticated) {
+    return (
+      <section className="livora-outer bg-[#FAF6EE]/50 py-10 md:py-14">
+        <Container className="space-y-6">
+          <Skeleton className="h-8 w-44" />
+          <Skeleton className="h-44 w-full rounded-[2px]" />
+        </Container>
+      </section>
+    );
+  }
 
   return (
     <section className="livora-outer bg-[#FAF6EE]/50 py-10 md:py-14">

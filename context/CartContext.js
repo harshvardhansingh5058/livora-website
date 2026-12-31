@@ -129,8 +129,22 @@ export function CartProvider({ children }) {
     [showToast]
   );
 
-  const openDrawer = useCallback(() => setDrawerOpen(true), []);
+  const openDrawer = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) return;
+    setDrawerOpen(true);
+  }, []);
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  useEffect(() => {
+    if (!drawerOpen || typeof window === 'undefined') return undefined;
+    const handleResize = () => {
+      if (window.innerWidth < 1024) {
+        setDrawerOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [drawerOpen]);
 
   useEffect(() => {
     if (!lastAddedKey) return;

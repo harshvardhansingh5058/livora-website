@@ -1,11 +1,13 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import api from '@/lib/api';
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
+  const router = useRouter();
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(null);
   const [baseUrl, setBaseUrl] = useState('');
@@ -29,19 +31,34 @@ export function AuthProvider({ children }) {
         setBaseUrl(data._baseUrl || '');
         return data._data;
       }
+      localStorage.removeItem('site_token');
+      setToken(null);
+      setUser(null);
+      setBaseUrl('');
       return null;
     } catch (error) {
-      if (error?.response?.status === 401 && typeof window !== 'undefined') {
+      const status = error?.response?.status;
+      if ((status === 401 || status === 403) && typeof window !== 'undefined') {
         localStorage.removeItem('site_token');
         setToken(null);
         setUser(null);
         setBaseUrl('');
+        const path = window.location.pathname;
+        const isAuthPage =
+          path === '/login' ||
+          path === '/login-register' ||
+          path === '/register' ||
+          path === '/forgot-password' ||
+          path === '/reset-password';
+        if (!isAuthPage) {
+          router.replace('/login');
+        }
       }
       return null;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     refreshProfile();

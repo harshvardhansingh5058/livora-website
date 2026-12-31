@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowRight,
@@ -20,6 +21,7 @@ export default function AddToCartButton({
   outOfStockLabel = 'Out of Stock',
   stopPropagation = false,
 }) {
+  const router = useRouter();
   const { hydrated, isInCart, addToCart, openDrawer } = useCart();
   const [phase, setPhase] = useState('idle'); // 'idle' | 'sliding' | 'added'
   const slideTimerRef = useRef(null);
@@ -50,7 +52,11 @@ export default function AddToCartButton({
     if (isAnimating) return;
 
     if (inCart) {
-      openDrawer();
+      if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+        openDrawer();
+      } else {
+        router.push('/cart');
+      }
       return;
     }
 
@@ -68,7 +74,9 @@ export default function AddToCartButton({
 
     doneTimerRef.current = setTimeout(() => {
       setPhase('idle');
-      openDrawer();
+      if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+        openDrawer();
+      }
     }, 1050);
   };
 

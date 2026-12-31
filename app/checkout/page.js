@@ -16,6 +16,7 @@ import { formatPrice } from '@/lib/format';
 import { PLACEHOLDER_IMAGE } from '@/lib/image';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Container from '@/components/ui/Container';
+import { Skeleton } from '@/components/ui/Skeleton';
 
 const INITIAL_ADDRESS = {
   fullName: '',
@@ -107,7 +108,7 @@ function AddressFields({ prefix, values, errors, onChange }) {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const { items, hydrated, subtotal, shipping, total, placeOrder } = useCart();
 
   const [billing, setBilling] = useState(INITIAL_ADDRESS);
@@ -116,6 +117,12 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      router.replace('/login?redirect=/checkout');
+    }
+  }, [authLoading, isAuthenticated, router]);
 
   useEffect(() => {
     if (!user) return;
@@ -179,6 +186,20 @@ export default function CheckoutPage() {
       setSubmitting(false);
     }
   };
+
+  if (authLoading || !isAuthenticated) {
+    return (
+      <section className="livora-outer bg-[#FAF6EE]/50 py-10 md:py-14">
+        <Container className="space-y-6">
+          <Skeleton className="h-8 w-44" />
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <Skeleton className="lg:col-span-7 h-80 w-full rounded-[2px]" />
+            <Skeleton className="lg:col-span-5 h-64 w-full rounded-[2px]" />
+          </div>
+        </Container>
+      </section>
+    );
+  }
 
   if (hydrated && items.length === 0) {
     return (

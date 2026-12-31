@@ -12,6 +12,7 @@ import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
 import { formatPrice, getProductPricing } from '@/lib/format';
 import { useWishlist } from '@/context/WishlistContext';
+import AddToCartButton from '@/components/product/AddToCartButton';
 
 export default function EditorialProductCard({
   product,
@@ -142,13 +143,14 @@ export default function EditorialProductCard({
             )}
           </div>
 
-          <Link
-            href={productHref}
-            aria-label={`View ${product.name}`}
-            className="hidden sm:inline pt-2 text-[12px] text-muted transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-navy"
-          >
-            &rarr;
-          </Link>
+          <AddToCartButton
+            product={product}
+            baseUrl={baseUrl}
+            stopPropagation
+            outOfStockLabel="Sold Out"
+            iconClassName="h-3 w-3"
+            className="mt-2 inline-flex h-8 items-center rounded-[2px] border border-navy bg-white px-2.5 text-[11px] font-medium text-navy hover:bg-navy hover:text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          />
         </div>
       </div>
     </motion.article>

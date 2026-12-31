@@ -11,6 +11,7 @@ import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
 import { formatPrice, getProductPricing } from '@/lib/format';
 import { useWishlist } from '@/context/WishlistContext';
+import AddToCartButton from '@/components/product/AddToCartButton';
 
 export default function ProductListCard({ product, baseUrl = '', onQuickView }) {
   const { isInWishlist, toggleWishlist, togglingIds } = useWishlist();
@@ -130,12 +131,11 @@ export default function ProductListCard({ product, baseUrl = '', onQuickView }) 
               <span>Quick View</span>
             </button>
 
-            <Link
-              href={productHref}
-              className="inline-flex h-9 items-center justify-center bg-navy px-4 text-[11px] font-medium uppercase tracking-[0.6px] text-white hover:bg-navy-hover transition-colors duration-150"
-            >
-              View
-            </Link>
+            <AddToCartButton
+              product={product}
+              baseUrl={baseUrl}
+              className="inline-flex h-9 items-center justify-center bg-navy px-4 text-[11px] font-medium uppercase tracking-[0.6px] text-white hover:bg-navy-hover cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            />
           </div>
         </div>
       </div>

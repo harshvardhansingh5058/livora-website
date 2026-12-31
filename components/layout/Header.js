@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faBars,
+  faCartShopping,
   faChevronDown,
   faHeart,
   faMagnifyingGlass,
@@ -20,6 +21,7 @@ import {
 } from '@/lib/siteConfig';
 import { useAuth } from '@/context/AuthContext';
 import { useWishlist } from '@/context/WishlistContext';
+import { useCart } from '@/context/CartContext';
 import { useToast } from '@/components/ui/Toast';
 import { useFocusTrap } from '@/lib/useFocusTrap';
 import Container from '@/components/ui/Container';
@@ -30,7 +32,16 @@ export default function Header() {
   const pathname = usePathname();
   const { user, baseUrl: authBaseUrl, isAuthenticated, logout } = useAuth();
   const { count: wishlistCount } = useWishlist();
+  const { itemCount: cartCount, lastAddedAt, openDrawer } = useCart();
   const { showToast } = useToast();
+  const [cartBounce, setCartBounce] = useState(false);
+
+  useEffect(() => {
+    if (!lastAddedAt) return;
+    setCartBounce(true);
+    const timer = setTimeout(() => setCartBounce(false), 450);
+    return () => clearTimeout(timer);
+  }, [lastAddedAt]);
 
   const [siteConfig, setSiteConfig] = useState(DEFAULT_SITE_CONFIG);
   const [categoryTree, setCategoryTree] = useState([]);
@@ -265,6 +276,25 @@ export default function Header() {
                 </span>
               </Link>
 
+              <button
+                type="button"
+                onClick={openDrawer}
+                aria-label={`Open cart (${cartCount} items)`}
+                className="nav-link-hover relative inline-flex h-10 w-10 items-center justify-center rounded-[2px] border border-border bg-white text-navy hover:border-navy transition-colors duration-150 cursor-pointer"
+              >
+                <FontAwesomeIcon
+                  icon={faCartShopping}
+                  className={`h-4 w-4 ${cartBounce ? 'animate-cart-bounce' : ''}`}
+                />
+                <span
+                  className={`absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-navy px-1 text-[11px] font-medium text-white ${
+                    cartBounce ? 'animate-cart-bounce' : ''
+                  }`}
+                >
+                  {cartCount}
+                </span>
+              </button>
+
               {isAuthenticated ? (
                 <div className="relative" ref={userMenuRef}>
                   <button
@@ -326,6 +356,14 @@ export default function Header() {
                         <span className="text-[11px] text-muted">
                           {wishlistCount}
                         </span>
+                      </Link>
+                      <Link
+                        href="/orders"
+                        role="menuitem"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="block px-3.5 py-2 text-[12px] text-body hover:bg-surface hover:font-bold hover:text-navy transition-colors duration-150"
+                      >
+                        My Orders
                       </Link>
                       <div className="my-1 border-t border-border" />
                       <button
@@ -773,14 +811,30 @@ export default function Header() {
             </div>
 
             <div className="border-t border-border bg-surface p-4 space-y-2 text-[12px]">
-              <div className="flex items-center justify-between">
-                <Link
-                  href="/wishlist"
-                  onClick={() => setMobileOpen(false)}
-                  className="font-medium text-navy hover:font-bold hover:underline"
-                >
-                  Wishlist ({wishlistCount})
-                </Link>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <Link
+                    href="/wishlist"
+                    onClick={() => setMobileOpen(false)}
+                    className="font-medium text-navy hover:font-bold hover:underline"
+                  >
+                    Wishlist ({wishlistCount})
+                  </Link>
+                  <Link
+                    href="/cart"
+                    onClick={() => setMobileOpen(false)}
+                    className="font-medium text-navy hover:font-bold hover:underline"
+                  >
+                    Cart ({cartCount})
+                  </Link>
+                  <Link
+                    href="/orders"
+                    onClick={() => setMobileOpen(false)}
+                    className="font-medium text-navy hover:font-bold hover:underline"
+                  >
+                    Orders
+                  </Link>
+                </div>
                 {isAuthenticated ? (
                   <div className="flex items-center gap-3">
                     <Link

@@ -13,6 +13,7 @@ import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
 import { formatPrice, getProductPricing } from '@/lib/format';
 import { useWishlist } from '@/context/WishlistContext';
+import AddToCartButton from '@/components/product/AddToCartButton';
 
 const QuickViewModal = dynamic(
   () => import('@/components/product/QuickViewModal'),
@@ -143,12 +144,12 @@ export default function ProductCard({ product, baseUrl = '', onQuickView }) {
                 />
               </button>
 
-              <Link
-                href={productHref}
-                className="flex-1 inline-flex h-10 items-center justify-center rounded-[2px] bg-btn-grey px-3 text-[12px] font-medium text-body hover:bg-navy hover:text-white transition-colors duration-150"
-              >
-                View Details
-              </Link>
+              <AddToCartButton
+                product={product}
+                baseUrl={baseUrl}
+                stopPropagation
+                className="flex-1 inline-flex h-10 items-center justify-center rounded-[2px] bg-navy px-3 text-[12px] font-medium text-white hover:bg-navy-hover cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              />
             </div>
           </div>
         </div>

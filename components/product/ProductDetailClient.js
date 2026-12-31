@@ -8,6 +8,8 @@ import {
   faChevronLeft,
   faChevronRight,
   faHeart as faHeartSolid,
+  faMinus,
+  faPlus,
 } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { formatPrice, getProductPricing } from '@/lib/format';
@@ -17,6 +19,7 @@ import Breadcrumb from '@/components/ui/Breadcrumb';
 import Container from '@/components/ui/Container';
 import ProductCard from '@/components/product/ProductCard';
 import ProductGallery from '@/components/product/ProductGallery';
+import AddToCartButton from '@/components/product/AddToCartButton';
 
 const QuickViewModal = dynamic(
   () => import('@/components/product/QuickViewModal'),
@@ -134,6 +137,7 @@ export default function ProductDetailClient({
     colours[0]?._id || null
   );
   const [selectedSize, setSelectedSize] = useState(sizes[0] || '');
+  const [quantity, setQuantity] = useState(1);
   const [quickViewState, setQuickViewState] = useState(null);
 
   const { displayPrice, originalPrice, discountPercent, hasDiscount } =
@@ -404,6 +408,37 @@ export default function ProductDetailClient({
 
             {/* Primary Action Button + Secondary Links */}
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <div className="inline-flex h-10 items-center rounded-[2px] border border-border bg-white">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  aria-label="Decrease quantity"
+                  className="inline-flex h-full w-9 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer"
+                >
+                  <FontAwesomeIcon icon={faMinus} className="h-3 w-3" />
+                </button>
+                <span className="w-9 text-center text-[13px] font-medium text-navy tabular-nums">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => q + 1)}
+                  aria-label="Increase quantity"
+                  className="inline-flex h-full w-9 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer"
+                >
+                  <FontAwesomeIcon icon={faPlus} className="h-3 w-3" />
+                </button>
+              </div>
+
+              <AddToCartButton
+                product={product}
+                baseUrl={baseUrl}
+                quantity={quantity}
+                colour={selectedColourObj?.name || ''}
+                size={selectedSize}
+                className="min-w-[170px] inline-flex h-10 items-center justify-center rounded-[2px] bg-navy px-6 text-[12px] font-medium text-white hover:bg-navy-hover cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              />
+
               <button
                 type="button"
                 disabled={isToggling}
@@ -411,13 +446,13 @@ export default function ProductDetailClient({
                 aria-label={
                   wishlisted ? 'Remove from wishlist' : 'Add to wishlist'
                 }
-                className="min-w-[200px] inline-flex h-10 items-center justify-center gap-2 rounded-[2px] bg-navy px-6 text-[12px] font-medium text-white hover:bg-navy-hover transition-colors duration-150 cursor-pointer disabled:opacity-60"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[2px] border border-border bg-white px-4 text-[12px] font-medium text-navy hover:border-navy transition-colors duration-150 cursor-pointer disabled:opacity-60"
               >
                 <FontAwesomeIcon
                   icon={wishlisted ? faHeartSolid : faHeartRegular}
                   className="h-3.5 w-3.5"
                 />
-                <span>{wishlisted ? 'In Wishlist' : 'Add to Wishlist'}</span>
+                <span>{wishlisted ? 'In Wishlist' : 'Wishlist'}</span>
               </button>
 
               <a

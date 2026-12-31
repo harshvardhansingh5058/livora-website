@@ -115,6 +115,80 @@
   animation: navHoverPulse 280ms ease-out forwards;
 }
 
+@keyframes cartSlideAcross {
+  0% {
+    transform: translateX(-28px) scale(0.95);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(36px) scale(1.05);
+    opacity: 0;
+  }
+}
+
+.animate-cart-slide {
+  animation: cartSlideAcross 460ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cartCheckPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-cart-check {
+  animation: cartCheckPop 260ms ease-out forwards;
+}
+
+@keyframes cartBadgeBounce {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-4px) scale(1.18);
+  }
+  70% {
+    transform: translateY(1px) scale(0.96);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-cart-bounce {
+  animation: cartBadgeBounce 420ms ease-out;
+}
+
+@keyframes cartDrawerItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-drawer-item {
+  animation: cartDrawerItemIn 260ms ease-out both;
+}
+
 html[data-livora-intro="pending"]::before {
   content: "";
   position: fixed;
@@ -130,6 +204,10 @@ html[data-livora-intro="pending"]::before {
   }
 
   .animate-toast-in,
+  .animate-cart-slide,
+  .animate-cart-check,
+  .animate-cart-bounce,
+  .animate-drawer-item,
   .nav-link-hover:hover {
     animation: none !important;
   }

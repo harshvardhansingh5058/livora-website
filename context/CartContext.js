@@ -11,7 +11,7 @@ import {
 import { useToast } from '@/components/ui/Toast';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
 import { getProductPricing } from '@/lib/format';
-import { getStoredOrders, placeOrder as submitOrderRequest } from '@/lib/orders';
+import { placeOrder as submitOrderRequest } from '@/lib/orders';
 
 const CART_STORAGE_KEY = 'livora_cart';
 const FREE_SHIPPING_THRESHOLD = 10000;
@@ -34,15 +34,13 @@ function readCartFromStorage() {
 export function CartProvider({ children }) {
   const { showToast } = useToast();
   const [items, setItems] = useState([]);
-  const [orders, setOrders] = useState([]);
   const [hydrated, setHydrated] = useState(false);
   const [lastAddedAt, setLastAddedAt] = useState(0);
   const [lastAddedKey, setLastAddedKey] = useState('');
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(true);
 
   useEffect(() => {
     setItems(readCartFromStorage());
-    setOrders(getStoredOrders());
     setHydrated(true);
   }, []);
 
@@ -167,7 +165,6 @@ export function CartProvider({ children }) {
     async (orderPayload) => {
       const result = await submitOrderRequest(orderPayload);
       if (result?.ok && result.order) {
-        setOrders(getStoredOrders());
         clearCart();
       }
       return result;
@@ -212,7 +209,6 @@ export function CartProvider({ children }) {
   const value = useMemo(
     () => ({
       items,
-      orders,
       hydrated,
       lastAddedAt,
       lastAddedKey,
@@ -233,7 +229,6 @@ export function CartProvider({ children }) {
     }),
     [
       items,
-      orders,
       hydrated,
       lastAddedAt,
       lastAddedKey,

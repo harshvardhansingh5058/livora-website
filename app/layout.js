@@ -5,6 +5,7 @@ import Providers from '@/components/Providers';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import Intro from '@/components/Intro';
+import DockedCartShell from '@/components/cart/DockedCartShell';
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -82,10 +83,12 @@ export default function RootLayout({ children }) {
         </a>
         <Providers>
           <Header />
-          <main id="main-content" tabIndex={-1} className="w-full flex-1 focus:outline-none">
-            {children}
-          </main>
-          <Footer />
+          <DockedCartShell>
+            <main id="main-content" tabIndex={-1} className="w-full flex-1 focus:outline-none">
+              {children}
+            </main>
+            <Footer />
+          </DockedCartShell>
         </Providers>
       </body>
     </html>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -8,10 +8,14 @@ import {
   faCartShopping,
   faCreditCard,
   faLock,
+  faSpinner,
   faTruck,
 } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
+import { useToast } from '@/components/ui/Toast';
+import { getApiErrorMessage } from '@/lib/api';
+import { fetchMyOrders } from '@/lib/orders';
 import { formatPrice } from '@/lib/format';
 import { PLACEHOLDER_IMAGE } from '@/lib/image';
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -32,6 +36,30 @@ const INITIAL_ADDRESS = {
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[0-9+\-\s]{10,15}$/;
 const PINCODE_REGEX = /^[0-9]{4,10}$/;
+
+function addressesMatch(a, b) {
+  if (!a || !b) return true;
+  const keys = Object.keys(INITIAL_ADDRESS);
+  return keys.every((k) => {
+    const va = String(a[k] || '').trim();
+    const vb = String(b[k] || '').trim();
+    return k === 'email' ? va.toLowerCase() === vb.toLowerCase() : va === vb;
+  });
+}
+
+function mergeAddressSafely(prev, source, prefix, dirtyFields) {
+  if (!source) return prev;
+  const next = { ...prev };
+  for (const key of Object.keys(INITIAL_ADDRESS)) {
+    if (dirtyFields.has(`${prefix}.${key}`)) continue;
+    const incoming = typeof source[key] === 'string' ? source[key].trim() : '';
+    if (!incoming) continue;
+    if (!prev[key] || (key === 'country' && prev[key] === 'India')) {
+      next[key] = incoming;
+    }
+  }
+  return next;
+}
 
 function validateAddress(addr, prefix) {
   const errs = {};
@@ -110,13 +138,18 @@ export default function CheckoutPage() {
   const router = useRouter();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const { items, hydrated, subtotal, shipping, total, placeOrder } = useCart();
+  const { showToast } = useToast();
 
   const [billing, setBilling] = useState(INITIAL_ADDRESS);
   const [shippingAddr, setShippingAddr] = useState(INITIAL_ADDRESS);
   const [sameAsBilling, setSameAsBilling] = useState(true);
-  const [paymentMethod, setPaymentMethod] = useState('cod');
   const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const dirtyFieldsRef = useRef(new Set());
+  const sameAsBillingDirtyRef = useRef(false);
+  const prefillStartedRef = useRef(false);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -125,16 +158,75 @@ export default function CheckoutPage() {
   }, [authLoading, isAuthenticated, router]);
 
   useEffect(() => {
-    if (!user) return;
-    setBilling((prev) => ({
-      ...prev,
-      fullName: prev.fullName || user.name || '',
-      email: prev.email || user.email || '',
-      phone: prev.phone || user.phone || user.mobile || '',
-    }));
-  }, [user]);
+    if (authLoading || !isAuthenticated || prefillStartedRef.current) return;
+    prefillStartedRef.current = true;
+    let active = true;
+
+    const prefillFromLatestOrderOrProfile = async () => {
+      try {
+        const orders = await fetchMyOrders();
+        if (!active) return;
+
+        const latest = orders[0];
+        if (latest && (latest.billingAddress || latest.shippingAddress)) {
+          if (latest.billingAddress) {
+            setBilling((prev) =>
+              mergeAddressSafely(
+                prev,
+                latest.billingAddress,
+                'billing',
+                dirtyFieldsRef.current
+              )
+            );
+          }
+          if (latest.shippingAddress) {
+            setShippingAddr((prev) =>
+              mergeAddressSafely(
+                prev,
+                latest.shippingAddress,
+                'shipping',
+                dirtyFieldsRef.current
+              )
+            );
+          }
+          if (
+            !sameAsBillingDirtyRef.current &&
+            latest.billingAddress &&
+            latest.shippingAddress
+          ) {
+            setSameAsBilling(
+              addressesMatch(latest.billingAddress, latest.shippingAddress)
+            );
+          }
+          return;
+        }
+      } catch {
+        // Fall back to user profile below if orders fetch fails
+      }
+
+      if (!active || !user) return;
+      setBilling((prev) =>
+        mergeAddressSafely(
+          prev,
+          {
+            fullName: user.name || '',
+            email: user.email || '',
+            phone: user.phone || user.mobile || '',
+          },
+          'billing',
+          dirtyFieldsRef.current
+        )
+      );
+    };
+
+    prefillFromLatestOrderOrProfile();
+    return () => {
+      active = false;
+    };
+  }, [authLoading, isAuthenticated, user]);
 
   const handleBillingChange = (field, value) => {
+    dirtyFieldsRef.current.add(`billing.${field}`);
     setBilling((prev) => ({ ...prev, [field]: value }));
     setErrors((prev) => {
       if (!prev[`billing.${field}`]) return prev;
@@ -145,6 +237,7 @@ export default function CheckoutPage() {
   };
 
   const handleShippingChange = (field, value) => {
+    dirtyFieldsRef.current.add(`shipping.${field}`);
     setShippingAddr((prev) => ({ ...prev, [field]: value }));
     setErrors((prev) => {
       if (!prev[`shipping.${field}`]) return prev;
@@ -157,6 +250,7 @@ export default function CheckoutPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (items.length === 0 || submitting) return;
+    setServerError('');
 
     const billingErrors = validateAddress(billing, 'billing');
     const shippingErrors = sameAsBilling
@@ -172,16 +266,21 @@ export default function CheckoutPage() {
       const result = await placeOrder({
         billingAddress: billing,
         shippingAddress: sameAsBilling ? billing : shippingAddr,
-        paymentMethod,
+        paymentMethod: 'cod',
         items,
-        subtotal,
-        shipping,
-        total,
       });
 
-      if (result?.ok && result.order?.id) {
-        router.push(`/thank-you?orderId=${encodeURIComponent(result.order.id)}`);
+      const createdId = result?.order?.orderId || result?.order?._id;
+      if (result?.ok && createdId) {
+        router.push(`/thank-you?orderId=${encodeURIComponent(createdId)}`);
       }
+    } catch (error) {
+      const msg = getApiErrorMessage(
+        error,
+        'Unable to place order. Please try again.'
+      );
+      setServerError(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -276,7 +375,10 @@ export default function CheckoutPage() {
                   <input
                     type="checkbox"
                     checked={sameAsBilling}
-                    onChange={(e) => setSameAsBilling(e.target.checked)}
+                    onChange={(e) => {
+                      sameAsBillingDirtyRef.current = true;
+                      setSameAsBilling(e.target.checked);
+                    }}
                     className="h-4 w-4 accent-[#0A2947] cursor-pointer"
                   />
                   <span>Same as billing address</span>
@@ -302,19 +404,13 @@ export default function CheckoutPage() {
                 Payment Method
               </h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label
-                  className={`flex items-start gap-3 rounded-[2px] border p-4 cursor-pointer transition-colors duration-150 ${
-                    paymentMethod === 'cod'
-                      ? 'border-navy bg-[#FAF6EE]/60'
-                      : 'border-border bg-white hover:border-navy'
-                  }`}
-                >
+                <label className="flex items-start gap-3 rounded-[2px] border border-navy bg-[#FAF6EE]/60 p-4 cursor-pointer transition-colors duration-150">
                   <input
                     type="radio"
                     name="paymentMethod"
                     value="cod"
-                    checked={paymentMethod === 'cod'}
-                    onChange={() => setPaymentMethod('cod')}
+                    checked
+                    readOnly
                     className="mt-1 accent-[#0A2947] cursor-pointer"
                   />
                   <div className="space-y-0.5">
@@ -329,27 +425,24 @@ export default function CheckoutPage() {
                 </label>
 
                 <label
-                  className={`flex items-start gap-3 rounded-[2px] border p-4 cursor-pointer transition-colors duration-150 ${
-                    paymentMethod === 'online'
-                      ? 'border-navy bg-[#FAF6EE]/60'
-                      : 'border-border bg-white hover:border-navy'
-                  }`}
+                  aria-disabled="true"
+                  className="flex items-start gap-3 rounded-[2px] border border-border bg-surface p-4 opacity-60 cursor-not-allowed"
                 >
                   <input
                     type="radio"
                     name="paymentMethod"
                     value="online"
-                    checked={paymentMethod === 'online'}
-                    onChange={() => setPaymentMethod('online')}
-                    className="mt-1 accent-[#0A2947] cursor-pointer"
+                    checked={false}
+                    disabled
+                    className="mt-1 accent-[#0A2947] cursor-not-allowed"
                   />
                   <div className="space-y-0.5">
                     <span className="flex items-center gap-2 text-[13px] font-bold text-navy">
-                      <FontAwesomeIcon icon={faCreditCard} className="h-3.5 w-3.5 text-[#8C6239]" />
+                      <FontAwesomeIcon icon={faCreditCard} className="h-3.5 w-3.5 text-muted" />
                       Online Payment
                     </span>
-                    <span className="block text-[12px] text-muted">
-                      UPI, Cards, or NetBanking (preview).
+                    <span className="block text-[11px] font-medium uppercase tracking-[0.6px] text-[#8C6239]">
+                      Coming soon
                     </span>
                   </div>
                 </label>
@@ -414,12 +507,24 @@ export default function CheckoutPage() {
               </div>
             </div>
 
+            {serverError && (
+              <div
+                role="alert"
+                className="rounded-[2px] border border-[#b91c1c]/30 bg-[#fef2f2] px-3.5 py-2.5 text-[12px] text-[#b91c1c]"
+              >
+                {serverError}
+              </div>
+            )}
+
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[2px] bg-navy px-5 text-[12px] font-medium uppercase tracking-[0.7px] text-white hover:bg-navy-hover transition-colors duration-150 cursor-pointer disabled:opacity-60"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[2px] bg-navy px-5 text-[12px] font-medium uppercase tracking-[0.7px] text-white hover:bg-navy-hover transition-colors duration-150 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <FontAwesomeIcon icon={faLock} className="h-3.5 w-3.5" />
+              <FontAwesomeIcon
+                icon={submitting ? faSpinner : faLock}
+                className={`h-3.5 w-3.5 ${submitting ? 'animate-spin' : ''}`}
+              />
               <span>{submitting ? 'Placing Order...' : 'Place Order'}</span>
             </button>
           </aside>

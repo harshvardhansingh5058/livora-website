@@ -1,14 +1,26 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRight, faBoxOpen } from '@fortawesome/free-solid-svg-icons';
+import {
+  faArrowRight,
+  faBoxOpen,
+  faEye,
+  faSpinner,
+  faXmark,
+} from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@/context/AuthContext';
-import { useCart } from '@/context/CartContext';
+import { getApiErrorMessage } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
-import { PLACEHOLDER_IMAGE } from '@/lib/image';
+import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
+import {
+  fetchMyOrders,
+  fetchSingleOrder,
+  formatOrderStatus,
+  formatPaymentMethod,
+} from '@/lib/orders';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Container from '@/components/ui/Container';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -27,26 +39,66 @@ function formatOrderDate(iso) {
 }
 
 function getStatusBadgeClass(status) {
-  switch (status) {
-    case 'Delivered':
-      return 'border-[#0A2947] bg-[#0A2947] text-white';
-    case 'Shipped':
-      return 'border-[#8C6239] bg-[#FAF6EE] text-[#8C6239]';
-    default:
-      return 'border-border bg-surface text-navy';
+  const s = String(status || '').toLowerCase();
+  if (s === 'delivered') return 'border-[#0A2947] bg-[#0A2947] text-white';
+  if (s === 'shipped' || s === 'processing') {
+    return 'border-[#8C6239] bg-[#FAF6EE] text-[#8C6239]';
   }
+  if (s === 'cancelled') return 'border-[#b91c1c]/40 bg-[#fef2f2] text-[#b91c1c]';
+  return 'border-border bg-surface text-navy';
 }
 
 export default function OrdersPage() {
   const router = useRouter();
   const { isAuthenticated, loading: authLoading } = useAuth();
-  const { orders, hydrated } = useCart();
+
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const [detailOrder, setDetailOrder] = useState(null);
+  const [detailLoadingId, setDetailLoadingId] = useState('');
+  const [detailError, setDetailError] = useState('');
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const list = await fetchMyOrders();
+      setOrders(list);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Unable to load your orders right now.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       router.replace('/login?redirect=/orders');
     }
   }, [authLoading, isAuthenticated, router]);
+
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      loadOrders();
+    }
+  }, [authLoading, isAuthenticated, loadOrders]);
+
+  const handleViewDetails = async (order) => {
+    const id = order.orderId || order._id;
+    if (!id) return;
+    setDetailError('');
+    setDetailLoadingId(id);
+    try {
+      const freshOrder = await fetchSingleOrder(id);
+      setDetailOrder(freshOrder);
+    } catch (err) {
+      setDetailError(getApiErrorMessage(err, 'Unable to load order details.'));
+    } finally {
+      setDetailLoadingId('');
+    }
+  };
 
   if (authLoading || !isAuthenticated) {
     return (
@@ -68,7 +120,7 @@ export default function OrdersPage() {
             <h1 className="font-serif text-[28px] md:text-[34px] font-bold text-navy">
               My Orders
             </h1>
-            {hydrated && (
+            {!loading && !error && (
               <p className="text-[13px] text-muted">
                 {orders.length} {orders.length === 1 ? 'order' : 'orders'}
               </p>
@@ -76,11 +128,31 @@ export default function OrdersPage() {
           </div>
         </div>
 
-        {!hydrated ? (
+        {detailError && (
+          <div
+            role="alert"
+            className="rounded-[2px] border border-[#b91c1c]/30 bg-[#fef2f2] px-4 py-3 text-[13px] text-[#b91c1c]"
+          >
+            {detailError}
+          </div>
+        )}
+
+        {loading ? (
           <div className="space-y-4">
             {Array.from({ length: 2 }).map((_, idx) => (
               <Skeleton key={idx} className="h-44 w-full rounded-[2px]" />
             ))}
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-start gap-3 rounded-[2px] border border-border bg-white p-6 text-left sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[14px] text-body">{error}</p>
+            <button
+              type="button"
+              onClick={loadOrders}
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-[2px] bg-navy px-5 text-[12px] font-medium uppercase tracking-[0.7px] text-white hover:bg-navy-hover transition-colors duration-150 cursor-pointer"
+            >
+              Retry
+            </button>
           </div>
         ) : orders.length === 0 ? (
           <div className="mx-auto max-w-[520px] rounded-[2px] border border-border bg-white px-6 py-12 text-center space-y-4">
@@ -103,95 +175,271 @@ export default function OrdersPage() {
           </div>
         ) : (
           <div className="space-y-5">
-            {orders.map((order) => (
-              <article
-                key={order.id}
-                className="rounded-[2px] border border-border bg-white text-left overflow-hidden"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-5 py-3.5 text-[13px]">
-                  <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-                    <div>
-                      <span className="text-[11px] uppercase tracking-[0.6px] text-muted block">
-                        Order ID
-                      </span>
-                      <span className="font-bold text-navy">{order.id}</span>
+            {orders.map((order) => {
+              const displayId = order.orderId || order._id;
+              const status = order.orderStatus || order.status || 'pending';
+              const isFetchingDetail = detailLoadingId === displayId;
+
+              return (
+                <article
+                  key={order._id || displayId}
+                  className="rounded-[2px] border border-border bg-white text-left overflow-hidden"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-5 py-3.5 text-[13px]">
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                      <div>
+                        <span className="text-[11px] uppercase tracking-[0.6px] text-muted block">
+                          Order ID
+                        </span>
+                        <span className="font-bold text-navy">{displayId}</span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] uppercase tracking-[0.6px] text-muted block">
+                          Date
+                        </span>
+                        <span className="text-body">
+                          {formatOrderDate(order.createdAt || order.date)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] uppercase tracking-[0.6px] text-muted block">
+                          Total
+                        </span>
+                        <span className="font-bold text-navy tabular-nums">
+                          {formatPrice(order.total)}
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <span className="text-[11px] uppercase tracking-[0.6px] text-muted block">
-                        Date
+
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`inline-flex items-center rounded-[2px] border px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.6px] ${getStatusBadgeClass(
+                          status
+                        )}`}
+                      >
+                        {formatOrderStatus(status)}
                       </span>
-                      <span className="text-body">
-                        {formatOrderDate(order.date)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[11px] uppercase tracking-[0.6px] text-muted block">
-                        Total
-                      </span>
-                      <span className="font-bold text-navy tabular-nums">
-                        {formatPrice(order.total)}
-                      </span>
+
+                      <button
+                        type="button"
+                        disabled={Boolean(detailLoadingId)}
+                        onClick={() => handleViewDetails(order)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-navy bg-white px-3 text-[11px] font-medium text-navy hover:bg-navy hover:text-white transition-colors duration-150 cursor-pointer disabled:opacity-60"
+                      >
+                        <FontAwesomeIcon
+                          icon={isFetchingDetail ? faSpinner : faEye}
+                          className={`h-3 w-3 ${isFetchingDetail ? 'animate-spin' : ''}`}
+                        />
+                        <span>View Details</span>
+                      </button>
                     </div>
                   </div>
 
-                  <span
-                    className={`inline-flex items-center rounded-[2px] border px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.6px] ${getStatusBadgeClass(
-                      order.status
-                    )}`}
-                  >
-                    {order.status}
-                  </span>
-                </div>
-
-                <div className="divide-y divide-border px-5 py-2">
-                  {order.items?.map((item, idx) => {
-                    const productHref = item.slug
-                      ? `/product-details/${item.slug}`
-                      : '/products';
-                    return (
-                      <div
-                        key={item.key || idx}
-                        className="flex items-center gap-4 py-3"
-                      >
-                        <img
-                          src={item.image || PLACEHOLDER_IMAGE}
-                          alt={item.name}
-                          onError={(e) => {
-                            e.currentTarget.src = PLACEHOLDER_IMAGE;
-                          }}
-                          className="h-14 w-16 shrink-0 rounded-[2px] border border-border object-cover bg-surface"
-                        />
-                        <div className="min-w-0 flex-1">
-                          {item.slug ? (
-                            <Link
-                              href={productHref}
-                              className="text-[14px] font-medium text-navy hover:underline block truncate"
-                            >
-                              {item.name}
-                            </Link>
-                          ) : (
-                            <p className="text-[14px] font-medium text-navy truncate">
-                              {item.name}
+                  <div className="divide-y divide-border px-5 py-2">
+                    {order.items?.map((item, idx) => {
+                      const productHref = item.slug
+                        ? `/product-details/${item.slug}`
+                        : '/products';
+                      return (
+                        <div
+                          key={item.product || item.key || idx}
+                          className="flex items-center gap-4 py-3"
+                        >
+                          <img
+                            src={imageUrl('', item.image) || PLACEHOLDER_IMAGE}
+                            alt={item.name}
+                            onError={(e) => {
+                              e.currentTarget.src = PLACEHOLDER_IMAGE;
+                            }}
+                            className="h-14 w-16 shrink-0 rounded-[2px] border border-border object-cover bg-surface"
+                          />
+                          <div className="min-w-0 flex-1">
+                            {item.slug ? (
+                              <Link
+                                href={productHref}
+                                className="text-[14px] font-medium text-navy hover:underline block truncate"
+                              >
+                                {item.name}
+                              </Link>
+                            ) : (
+                              <p className="text-[14px] font-medium text-navy truncate">
+                                {item.name}
+                              </p>
+                            )}
+                            <p className="text-[12px] text-muted">
+                              Qty: {item.quantity}
+                              {item.colour ? ` · ${item.colour}` : ''}
+                              {item.size ? ` · ${item.size}` : ''}
                             </p>
-                          )}
-                          <p className="text-[12px] text-muted">
-                            Qty: {item.quantity}
-                            {item.colour ? ` · ${item.colour}` : ''}
-                            {item.size ? ` · ${item.size}` : ''}
+                          </div>
+                          <p className="text-[13px] font-bold text-navy tabular-nums">
+                            {formatPrice(item.price * item.quantity)}
                           </p>
                         </div>
-                        <p className="text-[13px] font-bold text-navy tabular-nums">
-                          {formatPrice(item.price * item.quantity)}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </article>
-            ))}
+                      );
+                    })}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </Container>
+
+      {/* Single Order Details Modal */}
+      {detailOrder && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Order details"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A2947]/50 p-4"
+          onClick={() => setDetailOrder(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-[680px] overflow-y-auto rounded-[2px] border border-border bg-white p-5 md:p-6 text-left space-y-5 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-border pb-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[1px] text-[#8C6239]">
+                  Order Details
+                </p>
+                <h2 className="font-serif text-[20px] font-bold text-navy">
+                  {detailOrder.orderId || detailOrder._id}
+                </h2>
+                <p className="text-[12px] text-muted">
+                  Placed on {formatOrderDate(detailOrder.createdAt)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailOrder(null)}
+                aria-label="Close order details"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[2px] border border-border text-navy hover:border-navy cursor-pointer"
+              >
+                <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 text-[12px] rounded-[2px] bg-surface p-3.5 border border-border">
+              <div>
+                <span className="text-muted block">Order Status</span>
+                <span className="font-bold text-navy">
+                  {formatOrderStatus(detailOrder.orderStatus)}
+                </span>
+              </div>
+              <div>
+                <span className="text-muted block">Payment Method</span>
+                <span className="font-bold text-navy">
+                  {formatPaymentMethod(detailOrder.paymentMethod)}
+                </span>
+              </div>
+              <div>
+                <span className="text-muted block">Payment Status</span>
+                <span className="font-bold text-navy">
+                  {formatOrderStatus(detailOrder.paymentStatus)}
+                </span>
+              </div>
+            </div>
+
+            <div className="divide-y divide-border">
+              {detailOrder.items?.map((item, idx) => (
+                <div key={item.product || idx} className="flex items-center gap-3 py-3">
+                  <img
+                    src={imageUrl('', item.image) || PLACEHOLDER_IMAGE}
+                    alt={item.name}
+                    onError={(e) => {
+                      e.currentTarget.src = PLACEHOLDER_IMAGE;
+                    }}
+                    className="h-14 w-16 shrink-0 rounded-[2px] border border-border object-cover bg-surface"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-medium text-navy truncate">
+                      {item.name}
+                    </p>
+                    <p className="text-[12px] text-muted">
+                      {formatPrice(item.price)} × {item.quantity}
+                      {item.colour ? ` · ${item.colour}` : ''}
+                      {item.size ? ` · ${item.size}` : ''}
+                    </p>
+                  </div>
+                  <p className="text-[13px] font-bold text-navy tabular-nums">
+                    {formatPrice(item.price * item.quantity)}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-border pt-4 text-[12px]">
+              <div className="space-y-1 text-body">
+                <p className="font-bold text-navy uppercase tracking-[0.5px]">
+                  Billing Address
+                </p>
+                <p className="font-medium text-navy">
+                  {detailOrder.billingAddress?.fullName}
+                </p>
+                <p>{detailOrder.billingAddress?.address}</p>
+                <p>
+                  {[
+                    detailOrder.billingAddress?.city,
+                    detailOrder.billingAddress?.state,
+                    detailOrder.billingAddress?.pincode,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </p>
+                <p>{detailOrder.billingAddress?.country}</p>
+                <p>Phone: {detailOrder.billingAddress?.phone}</p>
+              </div>
+              <div className="space-y-1 text-body">
+                <p className="font-bold text-navy uppercase tracking-[0.5px]">
+                  Shipping Address
+                </p>
+                <p className="font-medium text-navy">
+                  {detailOrder.shippingAddress?.fullName}
+                </p>
+                <p>{detailOrder.shippingAddress?.address}</p>
+                <p>
+                  {[
+                    detailOrder.shippingAddress?.city,
+                    detailOrder.shippingAddress?.state,
+                    detailOrder.shippingAddress?.pincode,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </p>
+                <p>{detailOrder.shippingAddress?.country}</p>
+                <p>Phone: {detailOrder.shippingAddress?.phone}</p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 border-t border-border pt-3 text-[13px]">
+              <div className="flex justify-between text-body">
+                <span>Subtotal</span>
+                <span className="font-medium text-navy tabular-nums">
+                  {formatPrice(detailOrder.subtotal)}
+                </span>
+              </div>
+              <div className="flex justify-between text-body">
+                <span>Shipping</span>
+                <span className="font-medium text-navy tabular-nums">
+                  {(detailOrder.shippingCharge ?? 0) === 0
+                    ? 'Free'
+                    : formatPrice(detailOrder.shippingCharge)}
+                </span>
+              </div>
+              <div className="flex justify-between border-t border-border pt-2">
+                <span className="font-serif text-[16px] font-bold text-navy">
+                  Total
+                </span>
+                <span className="text-[17px] font-bold text-navy tabular-nums">
+                  {formatPrice(detailOrder.total)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

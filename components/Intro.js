@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, useAnimate, useReducedMotion } from 'motion/react';
 
 // Set to true in production to play the intro only once per browser session.
-const PLAY_ONCE_PER_SESSION = false;
+const PLAY_ONCE_PER_SESSION = true;
 const SESSION_KEY = 'livora_intro_seen';
 
 const BADGE_SIZE = 48;
@@ -127,7 +127,7 @@ function FurnitureIcon({ type, color }) {
 export default function Intro() {
   const prefersReducedMotion = useReducedMotion();
   const [scope, animate] = useAnimate();
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(false);
   const skippedRef = useRef(false);
 
   const curtainFoldsStyle = {
@@ -137,24 +137,29 @@ export default function Intro() {
   };
 
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-
-    delete document.documentElement.dataset.livoraIntro;
+    if (typeof window === 'undefined') return;
 
     if (PLAY_ONCE_PER_SESSION && sessionStorage.getItem(SESSION_KEY)) {
-      setVisible(false);
-      return undefined;
+      delete document.documentElement.dataset.livoraIntro;
+      return;
     }
 
-    if (PLAY_ONCE_PER_SESSION) {
-      sessionStorage.setItem(SESSION_KEY, '1');
-    }
+    setVisible(true);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !visible) return undefined;
+
+    delete document.documentElement.dataset.livoraIntro;
 
     let effectCancelled = false;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const finishIntro = () => {
+      if (PLAY_ONCE_PER_SESSION) {
+        sessionStorage.setItem(SESSION_KEY, '1');
+      }
       document.body.style.overflow = prevOverflow;
       setVisible(false);
     };
@@ -295,11 +300,14 @@ export default function Intro() {
       clearTimeout(fallbackTimer);
       document.body.style.overflow = prevOverflow;
     };
-  }, [animate, prefersReducedMotion, scope]);
+  }, [visible, animate, prefersReducedMotion, scope]);
 
   const handleSkip = async () => {
     if (skippedRef.current) return;
     skippedRef.current = true;
+    if (PLAY_ONCE_PER_SESSION && typeof window !== 'undefined') {
+      sessionStorage.setItem(SESSION_KEY, '1');
+    }
     if (!scope.current) {
       document.body.style.overflow = '';
       setVisible(false);

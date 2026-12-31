@@ -9,10 +9,13 @@ import {
   faBoxOpen,
   faCircleCheck,
 } from '@fortawesome/free-solid-svg-icons';
-import { useCart } from '@/context/CartContext';
 import { formatPrice } from '@/lib/format';
-import { PLACEHOLDER_IMAGE } from '@/lib/image';
-import { getOrderById } from '@/lib/orders';
+import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
+import {
+  fetchSingleOrder,
+  formatPaymentMethod,
+  getLastSavedOrder,
+} from '@/lib/orders';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Container from '@/components/ui/Container';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -32,17 +35,38 @@ function formatOrderDate(iso) {
 
 function ThankYouContent() {
   const searchParams = useSearchParams();
-  const orderIdParam = searchParams.get('orderId') || '';
-  const { clearCart } = useCart();
+  const orderIdParam = (searchParams.get('orderId') || '').trim();
 
   const [order, setOrder] = useState(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    clearCart();
-    setOrder(getOrderById(orderIdParam));
-    setLoaded(true);
-  }, [orderIdParam, clearCart]);
+    let active = true;
+    const loadOrder = async () => {
+      if (orderIdParam) {
+        try {
+          const apiOrder = await fetchSingleOrder(orderIdParam);
+          if (active) {
+            setOrder(apiOrder);
+            setLoaded(true);
+          }
+          return;
+        } catch {
+          // Fall back to last saved order if API lookup fails
+        }
+      }
+
+      if (active) {
+        setOrder(getLastSavedOrder());
+        setLoaded(true);
+      }
+    };
+
+    loadOrder();
+    return () => {
+      active = false;
+    };
+  }, [orderIdParam]);
 
   if (!loaded) {
     return (
@@ -80,6 +104,9 @@ function ThankYouContent() {
     );
   }
 
+  const displayOrderId = order.orderId || order.id || order._id;
+  const orderDate = order.createdAt || order.date;
+  const shippingCost = order.shippingCharge ?? order.shipping ?? 0;
   const email = order.billingAddress?.email || order.shippingAddress?.email || '';
   const addr = order.shippingAddress || order.billingAddress || {};
 
@@ -98,8 +125,8 @@ function ThankYouContent() {
         </h1>
         <p className="text-[14px] text-body">
           Order ID:{' '}
-          <span className="font-bold text-navy">{order.id}</span>
-          {order.date ? ` · Placed on ${formatOrderDate(order.date)}` : ''}
+          <span className="font-bold text-navy">{displayOrderId}</span>
+          {orderDate ? ` · Placed on ${formatOrderDate(orderDate)}` : ''}
         </p>
         {email && (
           <p className="text-[13px] text-muted">
@@ -136,11 +163,11 @@ function ThankYouContent() {
           <div className="divide-y divide-border">
             {order.items?.map((item, idx) => (
               <div
-                key={item.key || idx}
+                key={item.product || item.key || idx}
                 className="flex items-center gap-3 py-3 first:pt-0"
               >
                 <img
-                  src={item.image || PLACEHOLDER_IMAGE}
+                  src={imageUrl('', item.image) || PLACEHOLDER_IMAGE}
                   alt={item.name}
                   onError={(e) => {
                     e.currentTarget.src = PLACEHOLDER_IMAGE;
@@ -174,7 +201,7 @@ function ThankYouContent() {
             <div className="flex justify-between text-body">
               <span>Shipping</span>
               <span className="font-medium text-navy tabular-nums">
-                {order.shipping === 0 ? 'Free' : formatPrice(order.shipping)}
+                {shippingCost === 0 ? 'Free' : formatPrice(shippingCost)}
               </span>
             </div>
             <div className="flex justify-between border-t border-border pt-2.5">
@@ -203,7 +230,9 @@ function ThankYouContent() {
           </div>
           <div className="border-t border-border pt-3 text-[13px]">
             <p className="text-muted">Payment Method</p>
-            <p className="font-medium text-navy">{order.paymentMethod}</p>
+            <p className="font-medium text-navy">
+              {formatPaymentMethod(order.paymentMethod)}
+            </p>
           </div>
         </div>
       </div>

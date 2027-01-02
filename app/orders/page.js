@@ -18,14 +18,18 @@ import {
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@/context/AuthContext';
+import { useToast } from '@/components/ui/Toast';
 import { getApiErrorMessage } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
 import {
+  cancelMyOrder,
   fetchMyOrders,
   fetchSingleOrder,
   formatOrderStatus,
   formatPaymentMethod,
+  requestOrderExchange,
+  requestOrderReturn,
 } from '@/lib/orders';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import Container from '@/components/ui/Container';
@@ -182,9 +186,28 @@ function OrderTrackingTimeline({ orderStatus, statusHistory = [] }) {
   );
 }
 
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function isWithinReturnWindow(order) {
+  if (!order) return false;
+  let deliveredRaw = order.deliveredAt;
+  if (!deliveredRaw && Array.isArray(order.statusHistory)) {
+    const entry = [...order.statusHistory]
+      .reverse()
+      .find((h) => String(h?.orderStatus || '').toLowerCase() === 'delivered');
+    deliveredRaw = entry?.changedAt;
+  }
+  if (!deliveredRaw) deliveredRaw = order.updatedAt;
+  if (!deliveredRaw) return false;
+  const ms = new Date(deliveredRaw).getTime();
+  if (Number.isNaN(ms)) return false;
+  return Date.now() - ms <= SEVEN_DAYS_MS;
+}
+
 export default function OrdersPage() {
   const router = useRouter();
   const { isAuthenticated, loading: authLoading } = useAuth();
+  const { showToast } = useToast();
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -193,6 +216,11 @@ export default function OrdersPage() {
   const [detailOrder, setDetailOrder] = useState(null);
   const [detailLoadingId, setDetailLoadingId] = useState('');
   const [detailError, setDetailError] = useState('');
+
+  const [actionModal, setActionModal] = useState(null); // { order, type: 'cancel' | 'return' | 'exchange' }
+  const [actionReason, setActionReason] = useState('');
+  const [actionError, setActionError] = useState('');
+  const [actionSubmitting, setActionSubmitting] = useState(false);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -231,6 +259,64 @@ export default function OrdersPage() {
       setDetailError(getApiErrorMessage(err, 'Unable to load order details.'));
     } finally {
       setDetailLoadingId('');
+    }
+  };
+
+  const openActionModal = (order, type) => {
+    setActionModal({ order, type });
+    setActionReason('');
+    setActionError('');
+  };
+
+  const handleActionSubmit = async (e) => {
+    e.preventDefault();
+    if (!actionModal || actionSubmitting) return;
+    const reason = actionReason.trim();
+    if (!reason) {
+      setActionError('Please enter a reason.');
+      return;
+    }
+
+    const { order, type } = actionModal;
+    const id = order.orderId || order._id;
+    setActionError('');
+    setActionSubmitting(true);
+
+    try {
+      const res =
+        type === 'cancel'
+          ? await cancelMyOrder(id, reason)
+          : type === 'return'
+            ? await requestOrderReturn(id, reason)
+            : await requestOrderExchange(id, reason);
+
+      if (res?.order) {
+        setOrders((prev) =>
+          prev.map((o) =>
+            (o._id || o.orderId) === (res.order._id || res.order.orderId)
+              ? res.order
+              : o
+          )
+        );
+        if (
+          detailOrder &&
+          (detailOrder._id || detailOrder.orderId) ===
+            (res.order._id || res.order.orderId)
+        ) {
+          setDetailOrder(res.order);
+        }
+      } else {
+        await loadOrders();
+      }
+
+      showToast(res?.message || 'Order updated successfully', 'success');
+      setActionModal(null);
+    } catch (err) {
+      const msg = getApiErrorMessage(err, 'Unable to update order right now.');
+      setActionError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setActionSubmitting(false);
     }
   };
 
@@ -366,6 +452,41 @@ export default function OrdersPage() {
                         />
                         <span>View Details</span>
                       </button>
+
+                      {['pending', 'confirmed', 'processing'].includes(
+                        String(status).toLowerCase()
+                      ) && (
+                        <button
+                          type="button"
+                          onClick={() => openActionModal(order, 'cancel')}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-[#b91c1c]/40 bg-[#fef2f2] px-3 text-[11px] font-medium text-[#b91c1c] hover:bg-[#fee2e2] transition-colors duration-150 cursor-pointer"
+                        >
+                          <FontAwesomeIcon icon={faBan} className="h-3 w-3" />
+                          <span>Cancel Order</span>
+                        </button>
+                      )}
+
+                      {String(status).toLowerCase() === 'delivered' &&
+                        isWithinReturnWindow(order) && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openActionModal(order, 'return')}
+                              className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-[#8C6239]/50 bg-[#FAF6EE] px-3 text-[11px] font-medium text-[#8C6239] hover:border-[#8C6239] transition-colors duration-150 cursor-pointer"
+                            >
+                              <FontAwesomeIcon icon={faRotateLeft} className="h-3 w-3" />
+                              <span>Return</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openActionModal(order, 'exchange')}
+                              className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-navy/30 bg-white px-3 text-[11px] font-medium text-navy hover:border-navy transition-colors duration-150 cursor-pointer"
+                            >
+                              <FontAwesomeIcon icon={faArrowsRotate} className="h-3 w-3" />
+                              <span>Exchange</span>
+                            </button>
+                          </>
+                        )}
                     </div>
                   </div>
 
@@ -584,6 +705,105 @@ export default function OrdersPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Cancel / Return / Exchange Reason & Confirmation Modal */}
+      {actionModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Order action confirmation"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A2947]/50 p-4"
+          onClick={() => !actionSubmitting && setActionModal(null)}
+        >
+          <form
+            onSubmit={handleActionSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-[460px] rounded-[2px] border border-border bg-white p-5 md:p-6 text-left space-y-4 shadow-xl"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-border pb-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[1px] text-[#8C6239]">
+                  {actionModal.order.orderId || actionModal.order._id}
+                </p>
+                <h2 className="font-serif text-[20px] font-bold text-navy">
+                  {actionModal.type === 'cancel'
+                    ? 'Cancel Order'
+                    : actionModal.type === 'return'
+                      ? 'Request Return'
+                      : 'Request Exchange'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                disabled={actionSubmitting}
+                onClick={() => setActionModal(null)}
+                aria-label="Close dialog"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[2px] border border-border text-navy hover:border-navy cursor-pointer"
+              >
+                <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="text-[13px] text-body leading-[1.5]">
+              {actionModal.type === 'cancel'
+                ? 'Are you sure you want to cancel this order? Please provide a reason below.'
+                : actionModal.type === 'return'
+                  ? 'Please tell us why you would like to return this order. Our team will review your request.'
+                  : 'Please tell us why you would like to exchange this order. Our team will review your request.'}
+            </p>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="order-action-reason"
+                className="block text-[12px] font-medium text-navy"
+              >
+                Reason <span className="text-[#8C6239]">*</span>
+              </label>
+              <textarea
+                id="order-action-reason"
+                rows={3}
+                value={actionReason}
+                onChange={(e) => {
+                  setActionReason(e.target.value);
+                  if (actionError) setActionError('');
+                }}
+                placeholder="Enter your reason..."
+                className="w-full rounded-[2px] border border-border bg-white p-3 text-[13px] text-navy placeholder:text-muted focus:border-navy focus:outline-none"
+              />
+              {actionError && (
+                <p className="text-[11px] text-[#b91c1c]">{actionError}</p>
+              )}
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={actionSubmitting}
+                onClick={() => setActionModal(null)}
+                className="inline-flex h-10 items-center justify-center rounded-[2px] border border-border bg-white px-4 text-[12px] font-medium text-navy hover:border-navy cursor-pointer disabled:opacity-50"
+              >
+                Close
+              </button>
+              <button
+                type="submit"
+                disabled={actionSubmitting}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[2px] bg-navy px-5 text-[12px] font-medium uppercase tracking-[0.6px] text-white hover:bg-navy-hover cursor-pointer disabled:opacity-60"
+              >
+                {actionSubmitting && (
+                  <FontAwesomeIcon icon={faSpinner} className="h-3.5 w-3.5 animate-spin" />
+                )}
+                <span>
+                  {actionSubmitting
+                    ? 'Submitting...'
+                    : actionModal.type === 'cancel'
+                      ? 'Confirm Cancel'
+                      : 'Submit Request'}
+                </span>
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </section>

@@ -15,7 +15,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useToast } from '@/components/ui/Toast';
 import { getApiErrorMessage } from '@/lib/api';
-import { fetchMyOrders } from '@/lib/orders';
+import {
+  createOnlinePaymentOrder,
+  fetchMyOrders,
+  verifyOnlinePayment,
+} from '@/lib/orders';
 import { formatPrice } from '@/lib/format';
 import { PLACEHOLDER_IMAGE } from '@/lib/image';
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -59,6 +63,28 @@ function mergeAddressSafely(prev, source, prefix, dirtyFields) {
     }
   }
   return next;
+}
+
+function loadRazorpayScript() {
+  if (typeof window === 'undefined') return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector(
+      'script[src="https://checkout.razorpay.com/v1/checkout.js"]'
+    );
+    if (existing) {
+      existing.addEventListener('load', () => resolve(true));
+      existing.addEventListener('error', () => resolve(false));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 }
 
 function validateAddress(addr, prefix) {
@@ -137,12 +163,14 @@ function AddressFields({ prefix, values, errors, onChange }) {
 export default function CheckoutPage() {
   const router = useRouter();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
-  const { items, hydrated, subtotal, shipping, total, placeOrder } = useCart();
+  const { items, hydrated, subtotal, shipping, total, placeOrder, clearCart } =
+    useCart();
   const { showToast } = useToast();
 
   const [billing, setBilling] = useState(INITIAL_ADDRESS);
   const [shippingAddr, setShippingAddr] = useState(INITIAL_ADDRESS);
   const [sameAsBilling, setSameAsBilling] = useState(true);
+  const [paymentMethod, setPaymentMethod] = useState('cod');
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -262,10 +290,88 @@ export default function CheckoutPage() {
     if (Object.keys(allErrors).length > 0) return;
 
     setSubmitting(true);
+    const resolvedShipping = sameAsBilling ? billing : shippingAddr;
+
     try {
+      if (paymentMethod === 'online') {
+        const paymentData = await createOnlinePaymentOrder({
+          billingAddress: billing,
+          shippingAddress: resolvedShipping,
+          items,
+        });
+
+        const scriptLoaded = await loadRazorpayScript();
+        if (!scriptLoaded || !window.Razorpay) {
+          throw new Error(
+            'Unable to load Razorpay Checkout. Please check your connection and try again.'
+          );
+        }
+
+        const rzp = new window.Razorpay({
+          key: paymentData.keyId,
+          amount: paymentData.amount,
+          currency: paymentData.currency || 'INR',
+          name: 'Livora',
+          description: `Order ${paymentData.orderId}`,
+          order_id: paymentData.razorpayOrderId,
+          prefill: {
+            name: billing.fullName,
+            email: billing.email,
+            contact: billing.phone,
+          },
+          theme: { color: '#0A2947' },
+          modal: {
+            ondismiss: () => {
+              setServerError(
+                'Payment was cancelled. Your cart items are still saved.'
+              );
+              showToast('Payment cancelled', 'info');
+              setSubmitting(false);
+            },
+          },
+          handler: async (rzpResponse) => {
+            try {
+              const verified = await verifyOnlinePayment({
+                orderId: paymentData.orderId,
+                razorpay_order_id: rzpResponse.razorpay_order_id,
+                razorpay_payment_id: rzpResponse.razorpay_payment_id,
+                razorpay_signature: rzpResponse.razorpay_signature,
+              });
+              const createdId = verified?.order?.orderId || verified?.order?._id;
+              if (verified?.ok && createdId) {
+                clearCart();
+                router.push(
+                  `/thank-you?orderId=${encodeURIComponent(createdId)}`
+                );
+              }
+            } catch (verifyErr) {
+              const msg = getApiErrorMessage(
+                verifyErr,
+                'Payment verification failed. Please contact support if amount was deducted.'
+              );
+              setServerError(msg);
+              showToast(msg, 'error');
+              setSubmitting(false);
+            }
+          },
+        });
+
+        rzp.on('payment.failed', (failEvent) => {
+          const msg =
+            failEvent?.error?.description ||
+            'Payment failed. Your cart items are still saved.';
+          setServerError(msg);
+          showToast(msg, 'error');
+          setSubmitting(false);
+        });
+
+        rzp.open();
+        return;
+      }
+
       const result = await placeOrder({
         billingAddress: billing,
-        shippingAddress: sameAsBilling ? billing : shippingAddr,
+        shippingAddress: resolvedShipping,
         paymentMethod: 'cod',
         items,
       });
@@ -281,7 +387,6 @@ export default function CheckoutPage() {
       );
       setServerError(msg);
       showToast(msg, 'error');
-    } finally {
       setSubmitting(false);
     }
   };
@@ -404,13 +509,19 @@ export default function CheckoutPage() {
                 Payment Method
               </h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <label className="flex items-start gap-3 rounded-[2px] border border-navy bg-[#FAF6EE]/60 p-4 cursor-pointer transition-colors duration-150">
+                <label
+                  className={`flex items-start gap-3 rounded-[2px] border p-4 cursor-pointer transition-colors duration-150 ${
+                    paymentMethod === 'cod'
+                      ? 'border-navy bg-[#FAF6EE]/60'
+                      : 'border-border bg-white hover:border-navy'
+                  }`}
+                >
                   <input
                     type="radio"
                     name="paymentMethod"
                     value="cod"
-                    checked
-                    readOnly
+                    checked={paymentMethod === 'cod'}
+                    onChange={() => setPaymentMethod('cod')}
                     className="mt-1 accent-[#0A2947] cursor-pointer"
                   />
                   <div className="space-y-0.5">
@@ -425,24 +536,27 @@ export default function CheckoutPage() {
                 </label>
 
                 <label
-                  aria-disabled="true"
-                  className="flex items-start gap-3 rounded-[2px] border border-border bg-surface p-4 opacity-60 cursor-not-allowed"
+                  className={`flex items-start gap-3 rounded-[2px] border p-4 cursor-pointer transition-colors duration-150 ${
+                    paymentMethod === 'online'
+                      ? 'border-navy bg-[#FAF6EE]/60'
+                      : 'border-border bg-white hover:border-navy'
+                  }`}
                 >
                   <input
                     type="radio"
                     name="paymentMethod"
                     value="online"
-                    checked={false}
-                    disabled
-                    className="mt-1 accent-[#0A2947] cursor-not-allowed"
+                    checked={paymentMethod === 'online'}
+                    onChange={() => setPaymentMethod('online')}
+                    className="mt-1 accent-[#0A2947] cursor-pointer"
                   />
                   <div className="space-y-0.5">
                     <span className="flex items-center gap-2 text-[13px] font-bold text-navy">
-                      <FontAwesomeIcon icon={faCreditCard} className="h-3.5 w-3.5 text-muted" />
+                      <FontAwesomeIcon icon={faCreditCard} className="h-3.5 w-3.5 text-[#8C6239]" />
                       Online Payment
                     </span>
-                    <span className="block text-[11px] font-medium uppercase tracking-[0.6px] text-[#8C6239]">
-                      Coming soon
+                    <span className="block text-[12px] text-muted">
+                      UPI, Cards, or NetBanking via Razorpay.
                     </span>
                   </div>
                 </label>

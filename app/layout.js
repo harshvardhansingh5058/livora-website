@@ -82,8 +82,8 @@ export default function RootLayout({ children }) {
           Skip to content
         </a>
         <Providers>
-          <Header />
           <DockedCartShell>
+            <Header />
             <main id="main-content" tabIndex={-1} className="w-full flex-1 focus:outline-none">
               {children}
             </main>

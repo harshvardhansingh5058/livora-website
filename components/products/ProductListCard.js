@@ -62,7 +62,7 @@ export default function ProductListCard({ product, baseUrl = '', onQuickView }) 
         )}
         {isOutOfStock && (
           <span className="absolute left-2.5 top-2.5 bg-white border border-border px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.5px] text-navy">
-            Sold out
+            Out of Stock
           </span>
         )}
       </div>

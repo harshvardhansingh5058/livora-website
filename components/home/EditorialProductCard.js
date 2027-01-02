@@ -69,7 +69,7 @@ export default function EditorialProductCard({
 
         {isOutOfStock ? (
           <span className="absolute left-2.5 top-2.5 border border-border bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.6px] text-navy">
-            Sold out
+            Out of Stock
           </span>
         ) : discountPercent > 0 ? (
           <span className="absolute left-2.5 top-2.5 bg-navy px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.6px] text-[#F5ECDC]">

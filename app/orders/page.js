@@ -6,9 +6,15 @@ import { useRouter } from 'next/navigation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowRight,
+  faArrowsRotate,
+  faBan,
   faBoxOpen,
+  faCheck,
+  faClock,
   faEye,
+  faRotateLeft,
   faSpinner,
+  faTruck,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@/context/AuthContext';
@@ -41,11 +47,139 @@ function formatOrderDate(iso) {
 function getStatusBadgeClass(status) {
   const s = String(status || '').toLowerCase();
   if (s === 'delivered') return 'border-[#0A2947] bg-[#0A2947] text-white';
-  if (s === 'shipped' || s === 'processing') {
+  if (s === 'shipped' || s === 'confirmed' || s === 'processing') {
     return 'border-[#8C6239] bg-[#FAF6EE] text-[#8C6239]';
   }
   if (s === 'cancelled') return 'border-[#b91c1c]/40 bg-[#fef2f2] text-[#b91c1c]';
+  if (s === 'return_requested' || s === 'returned' || s === 'exchange_requested' || s === 'exchanged') {
+    return 'border-[#8C6239]/50 bg-[#FAF6EE] text-[#8C6239]';
+  }
   return 'border-border bg-surface text-navy';
+}
+
+const TIMELINE_STEPS = [
+  { key: 'pending', label: 'Placed', icon: faClock },
+  { key: 'confirmed', label: 'Confirmed', icon: faCheck },
+  { key: 'shipped', label: 'Shipped', icon: faTruck },
+  { key: 'delivered', label: 'Delivered', icon: faBoxOpen },
+];
+
+function normalizeStepKey(raw) {
+  const s = String(raw || '').toLowerCase();
+  return s === 'processing' ? 'confirmed' : s;
+}
+
+function getSpecialStateMeta(status, history = []) {
+  const s = String(status || '').toLowerCase();
+  const entry = [...history]
+    .reverse()
+    .find((h) => String(h?.orderStatus || '').toLowerCase() === s);
+  const dateText = entry?.changedAt ? formatOrderDate(entry.changedAt) : '';
+
+  if (s === 'cancelled') {
+    return {
+      label: 'Order Cancelled',
+      icon: faBan,
+      classes: 'border-[#b91c1c]/30 bg-[#fef2f2] text-[#b91c1c]',
+      dateText,
+      note: entry?.note || '',
+    };
+  }
+  if (s === 'return_requested' || s === 'returned') {
+    return {
+      label: s === 'returned' ? 'Order Returned' : 'Return Requested',
+      icon: faRotateLeft,
+      classes: 'border-[#8C6239]/40 bg-[#FAF6EE] text-[#8C6239]',
+      dateText,
+      note: entry?.note || '',
+    };
+  }
+  if (s === 'exchange_requested' || s === 'exchanged') {
+    return {
+      label: s === 'exchanged' ? 'Order Exchanged' : 'Exchange Requested',
+      icon: faArrowsRotate,
+      classes: 'border-[#0A2947]/30 bg-[#FAF6EE] text-navy',
+      dateText,
+      note: entry?.note || '',
+    };
+  }
+  return null;
+}
+
+function OrderTrackingTimeline({ orderStatus, statusHistory = [] }) {
+  const history = Array.isArray(statusHistory) ? statusHistory : [];
+  const normalizedStatus = normalizeStepKey(orderStatus || 'pending');
+  const specialState = getSpecialStateMeta(orderStatus, history);
+
+  const stepIndexMap = { pending: 0, confirmed: 1, shipped: 2, delivered: 3 };
+  let activeIndex = stepIndexMap[normalizedStatus] ?? -1;
+
+  if (activeIndex === -1) {
+    activeIndex = 0;
+    for (const h of history) {
+      const idx = stepIndexMap[normalizeStepKey(h?.orderStatus)];
+      if (typeof idx === 'number' && idx > activeIndex) {
+        activeIndex = idx;
+      }
+    }
+  }
+
+  const getStepDate = (stepKey) => {
+    const found = history.find((h) => normalizeStepKey(h?.orderStatus) === stepKey);
+    return found?.changedAt ? formatOrderDate(found.changedAt) : '';
+  };
+
+  return (
+    <div className="space-y-3 border-t border-border bg-[#FAF6EE]/35 px-5 py-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {TIMELINE_STEPS.map((step, idx) => {
+          const completed = idx <= activeIndex;
+          const isCurrent = !specialState && idx === activeIndex;
+          const stepDate = getStepDate(step.key);
+
+          return (
+            <div key={step.key} className="flex items-start gap-2.5">
+              <div
+                className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[11px] transition-colors ${
+                  completed
+                    ? 'border-navy bg-navy text-white'
+                    : 'border-border bg-white text-muted'
+                } ${isCurrent ? 'ring-2 ring-navy/20' : ''}`}
+              >
+                <FontAwesomeIcon icon={step.icon} className="h-3 w-3" />
+              </div>
+              <div className="min-w-0">
+                <p
+                  className={`text-[12px] font-bold leading-tight ${
+                    completed ? 'text-navy' : 'text-muted'
+                  }`}
+                >
+                  {step.label}
+                </p>
+                {stepDate && (
+                  <p className="text-[11px] text-muted mt-0.5">{stepDate}</p>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {specialState && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-[2px] border px-3.5 py-2 text-[12px] ${specialState.classes}`}
+        >
+          <span className="inline-flex items-center gap-2 font-bold">
+            <FontAwesomeIcon icon={specialState.icon} className="h-3.5 w-3.5" />
+            <span>{specialState.label}</span>
+          </span>
+          <span className="text-[11px] opacity-85">
+            {[specialState.dateText, specialState.note].filter(Boolean).join(' · ')}
+          </span>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function OrdersPage() {
@@ -279,6 +413,11 @@ export default function OrdersPage() {
                       );
                     })}
                   </div>
+
+                  <OrderTrackingTimeline
+                    orderStatus={status}
+                    statusHistory={order.statusHistory}
+                  />
                 </article>
               );
             })}
@@ -340,6 +479,13 @@ export default function OrdersPage() {
                   {formatOrderStatus(detailOrder.paymentStatus)}
                 </span>
               </div>
+            </div>
+
+            <div className="rounded-[2px] border border-border overflow-hidden">
+              <OrderTrackingTimeline
+                orderStatus={detailOrder.orderStatus}
+                statusHistory={detailOrder.statusHistory}
+              />
             </div>
 
             <div className="divide-y divide-border">

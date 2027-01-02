@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -24,10 +25,18 @@ export default function CartPage() {
     subtotal,
     shipping,
     total,
+    hasStockIssue,
     freeShippingThreshold,
     updateQuantity,
     removeFromCart,
+    refreshCartStock,
   } = useCart();
+
+  useEffect(() => {
+    if (hydrated && items.length > 0) {
+      refreshCartStock();
+    }
+  }, [hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section className="livora-outer bg-[#FAF6EE]/50 py-10 md:py-14">
@@ -165,9 +174,13 @@ export default function CartPage() {
                           </span>
                           <button
                             type="button"
+                            disabled={
+                              typeof item.stock === 'number' &&
+                              item.quantity >= item.stock
+                            }
                             onClick={() => updateQuantity(item.key, item.quantity + 1)}
                             aria-label={`Increase quantity of ${item.name}`}
-                            className="inline-flex h-full w-9 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer"
+                            className="inline-flex h-full w-9 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <FontAwesomeIcon icon={faPlus} className="h-3 w-3" />
                           </button>
@@ -182,6 +195,22 @@ export default function CartPage() {
                           </p>
                         </div>
                       </div>
+
+                      {typeof item.stock === 'number' && item.stock <= 0 ? (
+                        <p className="text-[12px] font-semibold text-[#b91c1c]">
+                          Out of Stock — please remove this item to proceed
+                        </p>
+                      ) : typeof item.stock === 'number' &&
+                        item.quantity > item.stock ? (
+                        <p className="text-[12px] font-semibold text-[#b91c1c]">
+                          Only {item.stock} available — please reduce quantity
+                        </p>
+                      ) : typeof item.stock === 'number' &&
+                        item.quantity === item.stock ? (
+                        <p className="text-[12px] font-medium text-[#8C6239]">
+                          Only {item.stock} available
+                        </p>
+                      ) : null}
                     </div>
                   </article>
                 );
@@ -224,13 +253,31 @@ export default function CartPage() {
               </div>
 
               <div className="space-y-2.5">
-                <Link
-                  href="/checkout"
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[2px] bg-navy px-5 text-[12px] font-medium uppercase tracking-[0.7px] text-white hover:bg-navy-hover transition-colors duration-150"
-                >
-                  <span>Proceed to Checkout</span>
-                  <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5" />
-                </Link>
+                {hasStockIssue && (
+                  <p
+                    role="alert"
+                    className="rounded-[2px] border border-[#b91c1c]/30 bg-[#fef2f2] px-3 py-2 text-[12px] text-[#b91c1c]"
+                  >
+                    Stock changed for one or more items. Please adjust or remove unavailable items to proceed.
+                  </p>
+                )}
+                {hasStockIssue ? (
+                  <span
+                    aria-disabled="true"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[2px] bg-navy/40 px-5 text-[12px] font-medium uppercase tracking-[0.7px] text-white cursor-not-allowed"
+                  >
+                    <span>Proceed to Checkout</span>
+                    <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5" />
+                  </span>
+                ) : (
+                  <Link
+                    href="/checkout"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[2px] bg-navy px-5 text-[12px] font-medium uppercase tracking-[0.7px] text-white hover:bg-navy-hover transition-colors duration-150"
+                  >
+                    <span>Proceed to Checkout</span>
+                    <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5" />
+                  </Link>
+                )}
                 <Link
                   href="/products"
                   className="inline-flex h-10 w-full items-center justify-center rounded-[2px] border border-border bg-white px-5 text-[12px] font-medium text-navy hover:border-navy transition-colors duration-150"

@@ -11,7 +11,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
-import { formatPrice, getProductPricing } from '@/lib/format';
+import { formatPrice, getProductPricing, getProductStockStatus } from '@/lib/format';
 import { useWishlist } from '@/context/WishlistContext';
 import AddToCartButton from '@/components/product/AddToCartButton';
 
@@ -29,10 +29,8 @@ export default function ProductCard({ product, baseUrl = '', onQuickView }) {
   if (!product) return null;
 
   const { displayPrice, originalPrice } = getProductPricing(product);
-
-  const isOutOfStock =
-    product.in_stock === false ||
-    (typeof product.stock === 'number' && product.stock <= 0);
+  const stockStatus = getProductStockStatus(product);
+  const isOutOfStock = stockStatus.isOutOfStock;
 
   const wishlisted = isInWishlist(product._id);
   const isToggling = togglingIds.includes(String(product._id));
@@ -127,9 +125,17 @@ export default function ProductCard({ product, baseUrl = '', onQuickView }) {
               </span>
             </div>
 
-            {isOutOfStock && (
-              <p className="text-[12px] font-medium text-muted">Out of stock</p>
-            )}
+            <p
+              className={`text-[11px] font-medium ${
+                stockStatus.tone === 'out'
+                  ? 'text-[#b91c1c]'
+                  : stockStatus.tone === 'low'
+                    ? 'text-[#8C6239]'
+                    : 'text-emerald-700'
+              }`}
+            >
+              {stockStatus.label}
+            </p>
 
             <div className="flex items-center gap-2 pt-1">
               <button

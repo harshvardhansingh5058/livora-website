@@ -163,8 +163,17 @@ function AddressFields({ prefix, values, errors, onChange }) {
 export default function CheckoutPage() {
   const router = useRouter();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
-  const { items, hydrated, subtotal, shipping, total, placeOrder, clearCart } =
-    useCart();
+  const {
+    items,
+    hydrated,
+    subtotal,
+    shipping,
+    total,
+    hasStockIssue,
+    placeOrder,
+    clearCart,
+    refreshCartStock,
+  } = useCart();
   const { showToast } = useToast();
 
   const [billing, setBilling] = useState(INITIAL_ADDRESS);
@@ -184,6 +193,12 @@ export default function CheckoutPage() {
       router.replace('/login?redirect=/checkout');
     }
   }, [authLoading, isAuthenticated, router]);
+
+  useEffect(() => {
+    if (hydrated && isAuthenticated && items.length > 0) {
+      refreshCartStock();
+    }
+  }, [hydrated, isAuthenticated]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (authLoading || !isAuthenticated || prefillStartedRef.current) return;
@@ -277,7 +292,7 @@ export default function CheckoutPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (items.length === 0 || submitting) return;
+    if (items.length === 0 || submitting || hasStockIssue) return;
     setServerError('');
 
     const billingErrors = validateAddress(billing, 'billing');
@@ -621,6 +636,20 @@ export default function CheckoutPage() {
               </div>
             </div>
 
+            {hasStockIssue && (
+              <div
+                role="alert"
+                className="rounded-[2px] border border-[#b91c1c]/30 bg-[#fef2f2] px-3.5 py-2.5 text-[12px] text-[#b91c1c] space-y-1"
+              >
+                <p>
+                  Stock changed for one or more items in your cart. Please update quantities or remove out-of-stock items before placing your order.
+                </p>
+                <Link href="/cart" className="inline-block font-bold underline">
+                  Go back to Cart
+                </Link>
+              </div>
+            )}
+
             {serverError && (
               <div
                 role="alert"
@@ -632,7 +661,7 @@ export default function CheckoutPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || hasStockIssue}
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[2px] bg-navy px-5 text-[12px] font-medium uppercase tracking-[0.7px] text-white hover:bg-navy-hover transition-colors duration-150 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <FontAwesomeIcon

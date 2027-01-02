@@ -41,6 +41,7 @@ export default function CartDrawer() {
     hydrated,
     itemCount,
     subtotal,
+    hasStockIssue,
     drawerOpen,
     openDrawer,
     closeDrawer,
@@ -48,6 +49,7 @@ export default function CartDrawer() {
     lastAddedAt,
     updateQuantity,
     removeFromCart,
+    refreshCartStock,
   } = useCart();
 
   const [mounted, setMounted] = useState(false);
@@ -68,6 +70,12 @@ export default function CartDrawer() {
     const timer = setTimeout(() => setBounce(false), 450);
     return () => clearTimeout(timer);
   }, [lastAddedAt]);
+
+  useEffect(() => {
+    if (hydrated && drawerOpen && items.length > 0) {
+      refreshCartStock();
+    }
+  }, [hydrated, drawerOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hiddenRoute = isCartPanelHiddenRoute(pathname);
   const shouldRender = mounted && hydrated && items.length > 0 && !hiddenRoute;
@@ -194,9 +202,13 @@ export default function CartDrawer() {
                       </span>
                       <button
                         type="button"
+                        disabled={
+                          typeof item.stock === 'number' &&
+                          item.quantity >= item.stock
+                        }
                         onClick={() => updateQuantity(item.key, item.quantity + 1)}
                         aria-label={`Increase quantity of ${item.name}`}
-                        className="inline-flex h-full w-7 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer"
+                        className="inline-flex h-full w-7 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <FontAwesomeIcon icon={faPlus} className="h-2.5 w-2.5" />
                       </button>
@@ -206,6 +218,17 @@ export default function CartDrawer() {
                       {formatPrice(item.price * item.quantity)}
                     </span>
                   </div>
+
+                  {typeof item.stock === 'number' && item.stock <= 0 ? (
+                    <p className="text-[11px] font-semibold text-[#b91c1c]">
+                      Out of Stock — remove to continue
+                    </p>
+                  ) : typeof item.stock === 'number' &&
+                    item.quantity >= item.stock ? (
+                    <p className="text-[11px] font-medium text-[#8C6239]">
+                      Only {item.stock} available
+                    </p>
+                  ) : null}
                 </div>
               </article>
             );
@@ -214,6 +237,11 @@ export default function CartDrawer() {
 
         {/* Fixed Panel Footer */}
         <div className="shrink-0 border-t border-border bg-[#FAF6EE]/70 px-4 py-3.5 space-y-3">
+          {hasStockIssue && (
+            <p className="rounded-[2px] border border-[#b91c1c]/30 bg-[#fef2f2] px-2.5 py-1.5 text-[11px] text-[#b91c1c]">
+              Some items exceed available stock. Adjust quantities before checkout.
+            </p>
+          )}
           <div className="flex items-center justify-between">
             <span className="text-[13px] font-medium text-body">Subtotal</span>
             <span className="font-serif text-[17px] font-bold text-navy tabular-nums">
@@ -228,13 +256,23 @@ export default function CartDrawer() {
             >
               View Cart
             </Link>
-            <Link
-              href="/checkout"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[2px] bg-navy px-3 text-[11px] font-medium uppercase tracking-[0.6px] text-white hover:bg-navy-hover transition-colors duration-150"
-            >
-              <span>Checkout</span>
-              <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
-            </Link>
+            {hasStockIssue ? (
+              <span
+                aria-disabled="true"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[2px] bg-navy/40 px-3 text-[11px] font-medium uppercase tracking-[0.6px] text-white cursor-not-allowed"
+              >
+                <span>Checkout</span>
+                <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
+              </span>
+            ) : (
+              <Link
+                href="/checkout"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[2px] bg-navy px-3 text-[11px] font-medium uppercase tracking-[0.6px] text-white hover:bg-navy-hover transition-colors duration-150"
+              >
+                <span>Checkout</span>
+                <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
+              </Link>
+            )}
           </div>
         </div>
       </aside>

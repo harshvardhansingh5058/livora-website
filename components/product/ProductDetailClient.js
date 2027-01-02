@@ -12,7 +12,11 @@ import {
   faPlus,
 } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
-import { formatPrice, getProductPricing } from '@/lib/format';
+import {
+  formatPrice,
+  getProductPricing,
+  getProductStockStatus,
+} from '@/lib/format';
 import { useWishlist } from '@/context/WishlistContext';
 import { useToast } from '@/components/ui/Toast';
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -142,10 +146,9 @@ export default function ProductDetailClient({
 
   const { displayPrice, originalPrice, discountPercent, hasDiscount } =
     getProductPricing(product);
-
-  const isOutOfStock =
-    product.in_stock === false ||
-    (typeof product.stock === 'number' && product.stock <= 0);
+  const stockStatus = getProductStockStatus(product);
+  const isOutOfStock = stockStatus.isOutOfStock;
+  const maxStock = stockStatus.stockCount;
 
   const wishlisted = isInWishlist(product._id);
   const isToggling = togglingIds.includes(String(product._id));
@@ -336,6 +339,17 @@ export default function ProductDetailClient({
                     {discountPercent}% off
                   </span>
                 )}
+                <span
+                  className={`inline-flex items-center rounded-[2px] border px-2 py-0.5 text-[11px] font-semibold ${
+                    stockStatus.tone === 'out'
+                      ? 'border-[#b91c1c]/30 bg-[#fef2f2] text-[#b91c1c]'
+                      : stockStatus.tone === 'low'
+                        ? 'border-[#8C6239]/40 bg-[#FAF6EE] text-[#8C6239]'
+                        : 'border-emerald-600/30 bg-emerald-50 text-emerald-700'
+                  }`}
+                >
+                  {stockStatus.label}
+                </span>
               </div>
             </div>
 
@@ -422,13 +436,27 @@ export default function ProductDetailClient({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setQuantity((q) => q + 1)}
+                  disabled={
+                    isOutOfStock ||
+                    (maxStock !== null && quantity >= maxStock)
+                  }
+                  onClick={() =>
+                    setQuantity((q) =>
+                      maxStock !== null ? Math.min(maxStock, q + 1) : q + 1
+                    )
+                  }
                   aria-label="Increase quantity"
-                  className="inline-flex h-full w-9 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer"
+                  className="inline-flex h-full w-9 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <FontAwesomeIcon icon={faPlus} className="h-3 w-3" />
                 </button>
               </div>
+
+              {!isOutOfStock && maxStock !== null && quantity >= maxStock && (
+                <span className="text-[12px] font-medium text-[#8C6239]">
+                  Only {maxStock} available
+                </span>
+              )}
 
               <AddToCartButton
                 product={product}

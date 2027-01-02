@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { useToast } from '@/components/ui/Toast';
+import api from '@/lib/api';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
 import { getProductPricing } from '@/lib/format';
 import { placeOrder as submitOrderRequest } from '@/lib/orders';
@@ -69,18 +70,32 @@ export function CartProvider({ children }) {
       const productId = String(product._id || product.id || product.slug || Date.now());
       const key = `${productId}::${colour}::${size}`;
       const { displayPrice, originalPrice } = getProductPricing(product);
-      const qty = Math.max(1, Number(quantity) || 1);
+      const maxStock =
+        typeof product.stock === 'number' && Number.isFinite(product.stock)
+          ? Math.max(0, product.stock)
+          : null;
+      const requestedQty = Math.max(1, Number(quantity) || 1);
       const resolvedImg = product.image
         ? imageUrl(baseUrl, product.image)
         : PLACEHOLDER_IMAGE;
+
+      const existingItem = items.find((item) => item.key === key);
+      const currentQty = existingItem ? Number(existingItem.quantity) || 0 : 0;
+      if (maxStock !== null && currentQty + requestedQty > maxStock) {
+        showToast(`Only ${maxStock} available`, 'info');
+        return;
+      }
 
       setItems((prev) => {
         const existingIndex = prev.findIndex((item) => item.key === key);
         if (existingIndex >= 0) {
           const updated = [...prev];
+          const nextQty = updated[existingIndex].quantity + requestedQty;
           updated[existingIndex] = {
             ...updated[existingIndex],
-            quantity: updated[existingIndex].quantity + qty,
+            stock: maxStock ?? updated[existingIndex].stock ?? null,
+            quantity:
+              maxStock !== null ? Math.min(nextQty, maxStock) : nextQty,
           };
           return updated;
         }
@@ -94,7 +109,11 @@ export function CartProvider({ children }) {
             image: resolvedImg,
             price: displayPrice,
             originalPrice,
-            quantity: qty,
+            stock: maxStock,
+            quantity:
+              maxStock !== null
+                ? Math.min(requestedQty, maxStock)
+                : requestedQty,
             colour,
             size,
           },
@@ -105,19 +124,81 @@ export function CartProvider({ children }) {
       setLastAddedKey(key);
       showToast('Added to cart', 'success');
     },
-    [showToast]
+    [items, showToast]
   );
 
-  const updateQuantity = useCallback((key, nextQuantity) => {
-    const qty = Number(nextQuantity);
-    if (!Number.isFinite(qty) || qty < 1) {
-      setItems((prev) => prev.filter((item) => item.key !== key));
-      return;
-    }
-    setItems((prev) =>
-      prev.map((item) => (item.key === key ? { ...item, quantity: qty } : item))
+  const updateQuantity = useCallback(
+    (key, nextQuantity) => {
+      const qty = Number(nextQuantity);
+      if (!Number.isFinite(qty) || qty < 1) {
+        setItems((prev) => prev.filter((item) => item.key !== key));
+        return;
+      }
+
+      const target = items.find((item) => item.key === key);
+      const maxStock =
+        target && typeof target.stock === 'number' && Number.isFinite(target.stock)
+          ? Math.max(0, target.stock)
+          : null;
+
+      if (maxStock !== null && qty > maxStock) {
+        showToast(`Only ${maxStock} available`, 'info');
+        if (maxStock > 0) {
+          setItems((prev) =>
+            prev.map((item) =>
+              item.key === key ? { ...item, quantity: maxStock } : item
+            )
+          );
+        }
+        return;
+      }
+
+      setItems((prev) =>
+        prev.map((item) => (item.key === key ? { ...item, quantity: qty } : item))
+      );
+    },
+    [items, showToast]
+  );
+
+  const refreshCartStock = useCallback(async () => {
+    if (items.length === 0) return;
+
+    const uniqueSlugs = Array.from(
+      new Set(items.map((item) => item.slug).filter(Boolean))
     );
-  }, []);
+    if (uniqueSlugs.length === 0) return;
+
+    const stockBySlug = new Map();
+    await Promise.all(
+      uniqueSlugs.map(async (slug) => {
+        try {
+          const { data } = await api.get(
+            `/products/${encodeURIComponent(slug)}`
+          );
+          const prod = data?._data?.product || data?._data;
+          if (prod && typeof prod.stock === 'number') {
+            stockBySlug.set(slug, Math.max(0, prod.stock));
+          }
+        } catch {
+          // Keep existing stock value if a single lookup fails
+        }
+      })
+    );
+
+    if (stockBySlug.size === 0) return;
+
+    setItems((prev) => {
+      let changed = false;
+      const next = prev.map((item) => {
+        if (!item.slug || !stockBySlug.has(item.slug)) return item;
+        const latestStock = stockBySlug.get(item.slug);
+        if (item.stock === latestStock) return item;
+        changed = true;
+        return { ...item, stock: latestStock };
+      });
+      return changed ? next : prev;
+    });
+  }, [items]);
 
   const removeFromCart = useCallback(
     (key) => {
@@ -206,6 +287,17 @@ export function CartProvider({ children }) {
 
   const total = subtotal + shipping;
 
+  const hasStockIssue = useMemo(
+    () =>
+      items.some((item) => {
+        if (typeof item.stock !== 'number' || !Number.isFinite(item.stock)) {
+          return false;
+        }
+        return item.stock <= 0 || item.quantity > item.stock;
+      }),
+    [items]
+  );
+
   const value = useMemo(
     () => ({
       items,
@@ -219,6 +311,7 @@ export function CartProvider({ children }) {
       subtotal,
       shipping,
       total,
+      hasStockIssue,
       freeShippingThreshold: FREE_SHIPPING_THRESHOLD,
       isInCart,
       addToCart,
@@ -226,6 +319,7 @@ export function CartProvider({ children }) {
       removeFromCart,
       clearCart,
       placeOrder,
+      refreshCartStock,
     }),
     [
       items,
@@ -239,12 +333,14 @@ export function CartProvider({ children }) {
       subtotal,
       shipping,
       total,
+      hasStockIssue,
       isInCart,
       addToCart,
       updateQuantity,
       removeFromCart,
       clearCart,
       placeOrder,
+      refreshCartStock,
     ]
   );
 

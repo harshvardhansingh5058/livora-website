@@ -10,7 +10,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import { imageUrl, PLACEHOLDER_IMAGE } from '@/lib/image';
-import { formatPrice, getProductPricing } from '@/lib/format';
+import { formatPrice, getProductPricing, getProductStockStatus } from '@/lib/format';
 import { useWishlist } from '@/context/WishlistContext';
 import AddToCartButton from '@/components/product/AddToCartButton';
 
@@ -27,10 +27,8 @@ export default function EditorialProductCard({
 
   const { displayPrice, originalPrice, discountPercent } =
     getProductPricing(product);
-
-  const isOutOfStock =
-    product.in_stock === false ||
-    (typeof product.stock === 'number' && product.stock <= 0);
+  const stockStatus = getProductStockStatus(product);
+  const isOutOfStock = stockStatus.isOutOfStock;
 
   const wishlisted = isInWishlist(product._id);
   const isToggling = togglingIds.includes(String(product._id));
@@ -120,9 +118,22 @@ export default function EditorialProductCard({
 
       <div className="flex flex-1 flex-col justify-between gap-2 pt-3">
         <div className="space-y-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.8px] text-[#8C6239] truncate">
-            {categoryName}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[11px] font-medium uppercase tracking-[0.8px] text-[#8C6239] truncate">
+              {categoryName}
+            </p>
+            <span
+              className={`shrink-0 text-[10px] font-semibold ${
+                stockStatus.tone === 'out'
+                  ? 'text-[#b91c1c]'
+                  : stockStatus.tone === 'low'
+                    ? 'text-[#8C6239]'
+                    : 'text-emerald-700'
+              }`}
+            >
+              {stockStatus.label}
+            </span>
+          </div>
           <h3 className="font-serif text-[15px] md:text-[16px] font-bold text-navy leading-[1.3] line-clamp-2">
             <Link href={productHref} className="relative inline-block">
               <span>{product.name}</span>

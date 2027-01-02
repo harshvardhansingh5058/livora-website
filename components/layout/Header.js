@@ -816,7 +816,31 @@ export default function Header() {
               </nav>
             </div>
 
-            <div className="border-t border-border bg-surface p-4 space-y-2 text-[12px]">
+            <div className="border-t border-border bg-surface p-4 space-y-3 text-[12px]">
+              {isAuthenticated && (
+                <Link
+                  href="/my-dashboard"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2.5 pb-2.5 border-b border-border"
+                >
+                  {hasAvatar ? (
+                    <img
+                      src={imageUrl(authBaseUrl, user.avatar)}
+                      alt={user?.name || 'User avatar'}
+                      onError={() => setAvatarError(true)}
+                      className="h-8 w-8 rounded-full object-cover border border-border shrink-0"
+                    />
+                  ) : (
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-navy text-[12px] font-bold text-white shrink-0">
+                      {userInitials}
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-[12px] font-bold text-navy truncate">{user?.name}</p>
+                    <p className="text-[11px] text-muted truncate">{user?.email}</p>
+                  </div>
+                </Link>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-3">
                   <Link

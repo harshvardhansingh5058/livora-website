@@ -31,6 +31,10 @@ try {
   metadataBase = new URL('http://localhost:3001');
 }
 
+export const viewport = {
+  themeColor: '#0A2947',
+};
+
 export const metadata = {
   metadataBase,
   title: {

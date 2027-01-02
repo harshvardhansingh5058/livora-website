@@ -425,9 +425,10 @@ export default function ProductDetailClient({
               <div className="inline-flex h-10 items-center rounded-[2px] border border-border bg-white">
                 <button
                   type="button"
+                  disabled={isOutOfStock || quantity <= 1}
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   aria-label="Decrease quantity"
-                  className="inline-flex h-full w-9 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer"
+                  className="inline-flex h-full w-9 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <FontAwesomeIcon icon={faMinus} className="h-3 w-3" />
                 </button>

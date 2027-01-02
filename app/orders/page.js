@@ -500,27 +500,26 @@ export default function OrdersPage() {
                           key={item.product || item.key || idx}
                           className="flex items-center gap-4 py-3"
                         >
-                          <img
-                            src={imageUrl('', item.image) || PLACEHOLDER_IMAGE}
-                            alt={item.name}
-                            onError={(e) => {
-                              e.currentTarget.src = PLACEHOLDER_IMAGE;
-                            }}
-                            className="h-14 w-16 shrink-0 rounded-[2px] border border-border object-cover bg-surface"
-                          />
+                          <Link
+                            href={productHref}
+                            className="block h-14 w-16 shrink-0 overflow-hidden rounded-[2px] border border-border bg-surface hover:opacity-90 transition-opacity cursor-pointer"
+                          >
+                            <img
+                              src={imageUrl('', item.image) || PLACEHOLDER_IMAGE}
+                              alt={item.name}
+                              onError={(e) => {
+                                e.currentTarget.src = PLACEHOLDER_IMAGE;
+                              }}
+                              className="h-full w-full object-cover"
+                            />
+                          </Link>
                           <div className="min-w-0 flex-1">
-                            {item.slug ? (
-                              <Link
-                                href={productHref}
-                                className="text-[14px] font-medium text-navy hover:underline block truncate"
-                              >
-                                {item.name}
-                              </Link>
-                            ) : (
-                              <p className="text-[14px] font-medium text-navy truncate">
-                                {item.name}
-                              </p>
-                            )}
+                            <Link
+                              href={productHref}
+                              className="text-[14px] font-medium text-navy hover:underline block truncate cursor-pointer"
+                            >
+                              {item.name}
+                            </Link>
                             <p className="text-[12px] text-muted">
                               Qty: {item.quantity}
                               {item.colour ? ` · ${item.colour}` : ''}
@@ -610,31 +609,44 @@ export default function OrdersPage() {
             </div>
 
             <div className="divide-y divide-border">
-              {detailOrder.items?.map((item, idx) => (
-                <div key={item.product || idx} className="flex items-center gap-3 py-3">
-                  <img
-                    src={imageUrl('', item.image) || PLACEHOLDER_IMAGE}
-                    alt={item.name}
-                    onError={(e) => {
-                      e.currentTarget.src = PLACEHOLDER_IMAGE;
-                    }}
-                    className="h-14 w-16 shrink-0 rounded-[2px] border border-border object-cover bg-surface"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-medium text-navy truncate">
-                      {item.name}
-                    </p>
-                    <p className="text-[12px] text-muted">
-                      {formatPrice(item.price)} × {item.quantity}
-                      {item.colour ? ` · ${item.colour}` : ''}
-                      {item.size ? ` · ${item.size}` : ''}
+              {detailOrder.items?.map((item, idx) => {
+                const productHref = item.slug
+                  ? `/product-details/${item.slug}`
+                  : '/products';
+                return (
+                  <div key={item.product || idx} className="flex items-center gap-3 py-3">
+                    <Link
+                      href={productHref}
+                      className="block h-14 w-16 shrink-0 overflow-hidden rounded-[2px] border border-border bg-surface hover:opacity-90 transition-opacity cursor-pointer"
+                    >
+                      <img
+                        src={imageUrl('', item.image) || PLACEHOLDER_IMAGE}
+                        alt={item.name}
+                        onError={(e) => {
+                          e.currentTarget.src = PLACEHOLDER_IMAGE;
+                        }}
+                        className="h-full w-full object-cover"
+                      />
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        href={productHref}
+                        className="text-[13px] font-medium text-navy hover:underline truncate block cursor-pointer"
+                      >
+                        {item.name}
+                      </Link>
+                      <p className="text-[12px] text-muted">
+                        {formatPrice(item.price)} × {item.quantity}
+                        {item.colour ? ` · ${item.colour}` : ''}
+                        {item.size ? ` · ${item.size}` : ''}
+                      </p>
+                    </div>
+                    <p className="text-[13px] font-bold text-navy tabular-nums">
+                      {formatPrice(item.price * item.quantity)}
                     </p>
                   </div>
-                  <p className="text-[13px] font-bold text-navy tabular-nums">
-                    {formatPrice(item.price * item.quantity)}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-border pt-4 text-[12px]">

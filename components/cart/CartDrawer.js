@@ -146,7 +146,7 @@ export default function CartDrawer() {
               >
                 <Link
                   href={productHref}
-                  className="block h-16 w-16 shrink-0 overflow-hidden rounded-[2px] border border-border bg-surface"
+                  className="block h-16 w-16 shrink-0 overflow-hidden rounded-[2px] border border-border bg-surface hover:opacity-90 transition-opacity cursor-pointer"
                 >
                   <img
                     src={item.image || PLACEHOLDER_IMAGE}
@@ -191,9 +191,12 @@ export default function CartDrawer() {
                     <div className="inline-flex h-7 items-center rounded-[2px] border border-border bg-white">
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.key, item.quantity - 1)}
+                        disabled={item.quantity <= 1}
+                        onClick={() =>
+                          updateQuantity(item.key, Math.max(1, item.quantity - 1))
+                        }
                         aria-label={`Decrease quantity of ${item.name}`}
-                        className="inline-flex h-full w-7 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer"
+                        className="inline-flex h-full w-7 items-center justify-center text-navy hover:bg-surface transition-colors duration-150 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <FontAwesomeIcon icon={faMinus} className="h-2.5 w-2.5" />
                       </button>

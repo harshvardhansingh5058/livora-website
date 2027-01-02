@@ -8,7 +8,10 @@ import {
   faCartShopping,
   faCreditCard,
   faLock,
+  faMinus,
+  faPlus,
   faSpinner,
+  faTrash,
   faTruck,
 } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@/context/AuthContext';
@@ -26,6 +29,7 @@ import Breadcrumb from '@/components/ui/Breadcrumb';
 import Container from '@/components/ui/Container';
 import { Skeleton } from '@/components/ui/Skeleton';
 
+const CHECKOUT_DRAFT_KEY = 'livora_checkout_draft';
 const INITIAL_ADDRESS = {
   fullName: '',
   email: '',
@@ -172,6 +176,8 @@ export default function CheckoutPage() {
     hasStockIssue,
     placeOrder,
     clearCart,
+    updateQuantity,
+    removeFromCart,
     refreshCartStock,
   } = useCart();
   const { showToast } = useToast();
@@ -187,6 +193,52 @@ export default function CheckoutPage() {
   const dirtyFieldsRef = useRef(new Set());
   const sameAsBillingDirtyRef = useRef(false);
   const prefillStartedRef = useRef(false);
+  const draftRestoredRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || draftRestoredRef.current) return;
+    draftRestoredRef.current = true;
+    try {
+      const raw = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (draft?.billing) {
+        for (const [k, v] of Object.entries(draft.billing)) {
+          if (typeof v === 'string' && v.trim() && !(k === 'country' && v === 'India')) {
+            dirtyFieldsRef.current.add(`billing.${k}`);
+          }
+        }
+        setBilling((prev) => ({ ...prev, ...draft.billing }));
+      }
+      if (draft?.shippingAddr) {
+        for (const [k, v] of Object.entries(draft.shippingAddr)) {
+          if (typeof v === 'string' && v.trim() && !(k === 'country' && v === 'India')) {
+            dirtyFieldsRef.current.add(`shipping.${k}`);
+          }
+        }
+        setShippingAddr((prev) => ({ ...prev, ...draft.shippingAddr }));
+      }
+      if (typeof draft?.sameAsBilling === 'boolean') {
+        sameAsBillingDirtyRef.current = true;
+        setSameAsBilling(draft.sameAsBilling);
+      }
+    } catch {
+      // Ignore draft parse errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !draftRestoredRef.current) return;
+    if (dirtyFieldsRef.current.size === 0 && !sameAsBillingDirtyRef.current) return;
+    try {
+      sessionStorage.setItem(
+        CHECKOUT_DRAFT_KEY,
+        JSON.stringify({ billing, shippingAddr, sameAsBilling })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [billing, shippingAddr, sameAsBilling]);
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -206,6 +258,24 @@ export default function CheckoutPage() {
     let active = true;
 
     const prefillFromLatestOrderOrProfile = async () => {
+      // 1. Always pre-fill name, email, and phone from the logged-in user's profile
+      if (user) {
+        const profileContact = {
+          fullName: user.name || '',
+          email: user.email || '',
+          phone: user.phone || user.mobile || '',
+        };
+        setBilling((prev) =>
+          mergeAddressSafely(
+            prev,
+            profileContact,
+            'billing',
+            dirtyFieldsRef.current
+          )
+        );
+      }
+
+      // 2. Pre-fill full addresses from the user's latest order
       try {
         const orders = await fetchMyOrders();
         if (!active) return;
@@ -241,25 +311,10 @@ export default function CheckoutPage() {
               addressesMatch(latest.billingAddress, latest.shippingAddress)
             );
           }
-          return;
         }
       } catch {
-        // Fall back to user profile below if orders fetch fails
+        // Keep profile contact values if orders fetch fails
       }
-
-      if (!active || !user) return;
-      setBilling((prev) =>
-        mergeAddressSafely(
-          prev,
-          {
-            fullName: user.name || '',
-            email: user.email || '',
-            phone: user.phone || user.mobile || '',
-          },
-          'billing',
-          dirtyFieldsRef.current
-        )
-      );
     };
 
     prefillFromLatestOrderOrProfile();
@@ -354,6 +409,11 @@ export default function CheckoutPage() {
               });
               const createdId = verified?.order?.orderId || verified?.order?._id;
               if (verified?.ok && createdId) {
+                try {
+                  sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
+                } catch {
+                  // Ignore
+                }
                 clearCart();
                 router.push(
                   `/thank-you?orderId=${encodeURIComponent(createdId)}`
@@ -393,6 +453,11 @@ export default function CheckoutPage() {
 
       const createdId = result?.order?.orderId || result?.order?._id;
       if (result?.ok && createdId) {
+        try {
+          sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
+        } catch {
+          // Ignore
+        }
         router.push(`/thank-you?orderId=${encodeURIComponent(createdId)}`);
       }
     } catch (error) {
@@ -581,36 +646,123 @@ export default function CheckoutPage() {
 
           {/* Order Summary */}
           <aside className="lg:col-span-5 rounded-[2px] border border-border bg-white p-5 md:p-6 space-y-5 text-left lg:sticky lg:top-6">
-            <h2 className="font-serif text-[19px] font-bold text-navy border-b border-border pb-3">
-              Order Summary
-            </h2>
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h2 className="font-serif text-[19px] font-bold text-navy">
+                Order Summary
+              </h2>
+              <Link
+                href="/cart"
+                className="text-[12px] font-medium text-navy hover:underline cursor-pointer"
+              >
+                Edit Cart
+              </Link>
+            </div>
 
-            <div className="divide-y divide-border max-h-[320px] overflow-y-auto pr-1">
-              {items.map((item) => (
-                <div key={item.key} className="flex items-center gap-3 py-3 first:pt-0">
-                  <img
-                    src={item.image || PLACEHOLDER_IMAGE}
-                    alt={item.name}
-                    onError={(e) => {
-                      e.currentTarget.src = PLACEHOLDER_IMAGE;
-                    }}
-                    className="h-14 w-16 shrink-0 rounded-[2px] border border-border object-cover bg-surface"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-medium text-navy truncate">
-                      {item.name}
-                    </p>
-                    <p className="text-[12px] text-muted">
-                      Qty: {item.quantity}
-                      {item.colour ? ` · ${item.colour}` : ''}
-                      {item.size ? ` · ${item.size}` : ''}
-                    </p>
+            <div className="divide-y divide-border max-h-[360px] overflow-y-auto pr-1">
+              {items.map((item) => {
+                const productHref = item.slug
+                  ? `/product-details/${item.slug}`
+                  : '/products';
+                const maxStock =
+                  typeof item.stock === 'number' && Number.isFinite(item.stock)
+                    ? item.stock
+                    : null;
+
+                return (
+                  <div key={item.key} className="flex items-start gap-3 py-3 first:pt-0">
+                    <Link
+                      href={productHref}
+                      className="block h-14 w-16 shrink-0 overflow-hidden rounded-[2px] border border-border bg-surface hover:opacity-90 transition-opacity cursor-pointer"
+                    >
+                      <img
+                        src={item.image || PLACEHOLDER_IMAGE}
+                        alt={item.name}
+                        onError={(e) => {
+                          e.currentTarget.src = PLACEHOLDER_IMAGE;
+                        }}
+                        className="h-full w-full object-cover"
+                      />
+                    </Link>
+
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <Link
+                            href={productHref}
+                            className="text-[13px] font-medium text-navy hover:underline truncate block cursor-pointer"
+                          >
+                            {item.name}
+                          </Link>
+                          {(item.colour || item.size) && (
+                            <p className="text-[11px] text-muted truncate">
+                              {[item.colour, item.size].filter(Boolean).join(' · ')}
+                            </p>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => removeFromCart(item.key)}
+                          aria-label={`Remove ${item.name}`}
+                          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] text-muted hover:bg-surface hover:text-navy transition-colors cursor-pointer"
+                        >
+                          <FontAwesomeIcon icon={faTrash} className="h-3 w-3" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="inline-flex h-7 items-center rounded-[2px] border border-border bg-white">
+                          <button
+                            type="button"
+                            disabled={item.quantity <= 1}
+                            onClick={() =>
+                              updateQuantity(item.key, Math.max(1, item.quantity - 1))
+                            }
+                            aria-label={`Decrease quantity of ${item.name}`}
+                            className="inline-flex h-full w-7 items-center justify-center text-navy hover:bg-surface transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <FontAwesomeIcon icon={faMinus} className="h-2.5 w-2.5" />
+                          </button>
+                          <span className="w-7 text-center text-[12px] font-medium text-navy tabular-nums">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={
+                              maxStock !== null && item.quantity >= maxStock
+                            }
+                            onClick={() =>
+                              updateQuantity(item.key, item.quantity + 1)
+                            }
+                            aria-label={`Increase quantity of ${item.name}`}
+                            className="inline-flex h-full w-7 items-center justify-center text-navy hover:bg-surface transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <FontAwesomeIcon icon={faPlus} className="h-2.5 w-2.5" />
+                          </button>
+                        </div>
+
+                        <p className="text-[13px] font-bold text-navy tabular-nums">
+                          {formatPrice(item.price * item.quantity)}
+                        </p>
+                      </div>
+
+                      {maxStock !== null && maxStock <= 0 ? (
+                        <p className="text-[11px] font-semibold text-[#b91c1c]">
+                          Out of Stock — remove to continue
+                        </p>
+                      ) : maxStock !== null && item.quantity > maxStock ? (
+                        <p className="text-[11px] font-semibold text-[#b91c1c]">
+                          Only {maxStock} available
+                        </p>
+                      ) : maxStock !== null && item.quantity === maxStock ? (
+                        <p className="text-[11px] font-medium text-[#8C6239]">
+                          Only {maxStock} available
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
-                  <p className="text-[13px] font-bold text-navy tabular-nums">
-                    {formatPrice(item.price * item.quantity)}
-                  </p>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="space-y-2 border-t border-border pt-3 text-[13px]">

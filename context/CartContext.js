@@ -129,11 +129,9 @@ export function CartProvider({ children }) {
 
   const updateQuantity = useCallback(
     (key, nextQuantity) => {
-      const qty = Number(nextQuantity);
-      if (!Number.isFinite(qty) || qty < 1) {
-        setItems((prev) => prev.filter((item) => item.key !== key));
-        return;
-      }
+      const parsed = Number(nextQuantity);
+      if (!Number.isFinite(parsed)) return;
+      const qty = Math.max(1, Math.floor(parsed));
 
       const target = items.find((item) => item.key === key);
       const maxStock =

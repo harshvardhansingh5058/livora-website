@@ -65,6 +65,19 @@ export default function LoginRegisterClient() {
   const [regSubmitting, setRegSubmitting] = useState(false);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const blockedMsg = sessionStorage.getItem('livora_blocked_message');
+      if (blockedMsg) {
+        setLoginServerError(blockedMsg);
+        sessionStorage.removeItem('livora_blocked_message');
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
     return () => {
       if (avatarPreview) URL.revokeObjectURL(avatarPreview);
     };

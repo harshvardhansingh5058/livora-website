@@ -39,6 +39,16 @@ export function AuthProvider({ children }) {
     } catch (error) {
       const status = error?.response?.status;
       if ((status === 401 || status === 403) && typeof window !== 'undefined') {
+        if (status === 403 && error?.response?.data?._message) {
+          try {
+            sessionStorage.setItem(
+              'livora_blocked_message',
+              error.response.data._message
+            );
+          } catch {
+            // Ignore storage errors
+          }
+        }
         localStorage.removeItem('site_token');
         setToken(null);
         setUser(null);
